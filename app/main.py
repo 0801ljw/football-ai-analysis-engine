@@ -35,8 +35,8 @@ from app.schemas import (
     UserUpdateRequest,
 )
 from app.setup_guide import build_setup_guide
-from app.import_service import import_odds_payload
-from app.ledger import calibration_stats, record_result
+from app.import_service import import_odds_payload, list_imports
+from app.ledger import calibration_stats, list_predictions, record_result
 from app.schemas import LedgerResultRequest, OddsImportRequest
 from app.skill_bridge import SkillBridge
 from app.sporttery_service import SportteryService
@@ -293,6 +293,58 @@ def api_odds_import(payload: OddsImportRequest, user: dict = Depends(current_use
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/imports")
+def api_imports_list(user: dict = Depends(current_user)):
+    """Import history so imported reports appear alongside runs."""
+    return {"imports": list_imports(settings.runs_path / "imports")}
+
+
+@app.get("/imports/{import_id}/report.html")
+def import_report_file(import_id: str, user: dict = Depends(current_user)):
+    """Authenticated view of an imported report (no anonymous access)."""
+    import re
+
+    if not re.fullmatch(r"imp-[0-9a-f]{12}", import_id):
+        raise HTTPException(status_code=404, detail="import report not found")
+    report_path = (settings.runs_path / "imports" / import_id / "report.html").resolve()
+    imports_root = (settings.runs_path / "imports").resolve()
+    if imports_root not in report_path.parents or not report_path.exists():
+        raise HTTPException(status_code=404, detail="import report not found")
+    return FileResponse(report_path, media_type="text/html")
+
+
+DEMO_SAMPLE_PAYLOAD = {
+    "matches": {
+        "001": {"主队": "示例主队", "客队": "示例客队", "胜平负": {"胜": 2.0, "平": 3.2, "负": 3.6}},
+        "002": {"主队": "样例城队", "客队": "样例联队", "胜平负": {"胜": 1.85, "平": 3.4, "负": 4.1}},
+        "003": {"主队": "演示竞技", "客队": "演示流浪者", "胜平负": {"胜": 2.6, "平": 3.1, "负": 2.7}},
+    }
+}
+
+
+@app.post("/api/demo/report")
+def api_demo_report(user: dict = Depends(current_user)):
+    """Demo generates a real sample report through the import pipeline.
+
+    Synthetic data only; not recorded in the settlement ledger so demo
+    clicks never pollute calibration statistics.
+    """
+    return import_odds_payload(
+        DEMO_SAMPLE_PAYLOAD,
+        source_declaration="合成样例数据（非真实赛事数据）",
+        title="PitchMind Demo 样例报告（合成数据）",
+        imports_root=settings.runs_path / "imports",
+        ledger_path=None,
+        data_origin="demo_sample",
+    )
+
+
+@app.get("/api/ledger/predictions")
+def api_ledger_predictions(user: dict = Depends(current_user)):
+    """Ledger entries for the settlement UI (pending + settled)."""
+    return {"predictions": list_predictions(settings.runs_path / "ledger.jsonl")}
 
 
 @app.post("/api/ledger/results")

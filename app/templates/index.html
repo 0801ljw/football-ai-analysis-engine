@@ -19,10 +19,28 @@
         <nav class="pitchmind-links" aria-label="主导航">
           <a href="#start">开始</a>
           <a href="#odds-import-panel">导入数据</a>
+          <a href="#ledger-panel">结算账本</a>
           <a href="#recent-reports">历史报告</a>
         </nav>
         <a class="advanced-nav-link" href="#advanced-tools">设置与高级工具</a>
       </header>
+
+      <section class="panel auth-panel auth-panel-top" id="auth-panel" aria-labelledby="auth-title">
+        <div>
+          <p class="eyebrow">第一步 · Account</p>
+          <h2 id="auth-title">账号 Token</h2>
+          <p class="auth-copy">先粘贴管理员分配的 API Token 并保存（只存本浏览器），之后导入、账本、历史报告才能正常使用；不填则操作会报 401。</p>
+        </div>
+        <label>
+          API Token
+          <input id="auth-token" type="password" autocomplete="off" placeholder="粘贴 Token">
+        </label>
+        <div class="auth-actions">
+          <button type="button" id="auth-save-button" class="primary-button">保存 API Token</button>
+          <button type="button" id="auth-clear-button" class="secondary-button">清除</button>
+        </div>
+        <div id="auth-status" class="auth-status">未保存 Token；桌面回环模式可本地使用，Web 模式须配置 WC_API_TOKEN 或用户 Token。</div>
+      </section>
 
       <section class="status-strip compact-status-strip" aria-label="关键状态总览">
         <article class="status-summary-card" data-summary-card="data-source">
@@ -62,7 +80,8 @@
           <li class="stepper-step" data-step="generate"><span>2 生成报告</span></li>
           <li class="stepper-step" data-step="review"><span>3 查看与导出</span></li>
         </ol>
-        <button type="button" id="demo-run-button" class="primary-button demo-run-button">一键体验 Demo</button>
+        <button type="button" id="demo-run-button" class="primary-button demo-run-button">一键体验 Demo（生成样例报告）</button>
+        <div id="demo-run-result" class="demo-run-result" aria-live="polite"></div>
       </section>
 
       <section class="workbench-grid compact-workbench-grid" aria-label="PitchMind 主工作区">
@@ -156,6 +175,19 @@
         <div id="odds-import-result" class="odds-import-result" aria-live="polite">等待导入；可先填入合成样例试运行。</div>
       </section>
 
+      <section class="panel ledger-panel" id="ledger-panel" aria-labelledby="ledger-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">结算账本 · append-only</p>
+            <h2 id="ledger-title">赛果回填与校准</h2>
+          </div>
+          <button type="button" id="ledger-refresh-button" class="secondary-button">刷新账本</button>
+        </div>
+        <p class="advanced-copy">每次导入真实数据会自动记一笔预测（去水市场隐含概率）。赛后在下表回填胜/平/负；账本只追加、不可改，重复回填会被拒绝。样本少于 100 场不构成准确率证据。</p>
+        <div id="ledger-calibration" class="ledger-calibration" aria-live="polite">校准统计读取中...</div>
+        <div id="ledger-list" class="ledger-list" aria-live="polite">账本读取中...</div>
+      </section>
+
       <details class="advanced-tools" id="advanced-tools">
         <summary>设置与高级工具</summary>
         <p class="advanced-copy">以下能力面向调试、管理员、原始 API 预览和本机高级设置；普通用户优先使用上方主流程。</p>
@@ -172,23 +204,6 @@
             <button type="button" class="secondary-button" data-theme-option="host" aria-pressed="false">Host</button>
             <button type="button" class="secondary-button" data-theme-option="deep-blue-tech" aria-pressed="false">Deep Blue Tech</button>
           </div>
-        </section>
-
-        <section class="panel auth-panel" aria-labelledby="auth-title">
-          <div>
-            <p class="eyebrow">Account</p>
-            <h2 id="auth-title">账号 Token</h2>
-            <p class="auth-copy">粘贴管理员分配的 API Token 后，页面会自动带上 <code>X-API-Token</code> 请求；每个用户只能看到自己的 run。</p>
-          </div>
-          <label>
-            API Token
-            <input id="auth-token" type="password" autocomplete="off" placeholder="wc_...">
-          </label>
-          <div class="auth-actions">
-            <button type="button" id="auth-save-button" class="secondary-button">保存 API Token</button>
-            <button type="button" id="auth-clear-button" class="secondary-button">清除</button>
-          </div>
-          <div id="auth-status" class="auth-status">未保存 Token；桌面回环模式可本地使用，Web 模式须配置 WC_API_TOKEN 或用户 Token。</div>
         </section>
 
         <section class="panel desktop-data-source-panel" id="desktop-data-source-panel" aria-labelledby="desktop-data-source-title" hidden>

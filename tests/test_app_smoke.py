@@ -75,7 +75,7 @@ def test_homepage_beginner_friendly_workbench_information_architecture():
     advanced_index = html.index('<details class="advanced-tools" id="advanced-tools"')
     beginner_html = html[:advanced_index]
     advanced_html = html[advanced_index:]
-    for technical_term in ("X-API-Token", "Skill 状态", "Runtime doctor", "Admin", "docs/DATA_RIGHTS.md"):
+    for technical_term in ("Skill 状态", "Runtime doctor", "Admin", "docs/DATA_RIGHTS.md"):
         assert technical_term not in beginner_html
         assert technical_term in advanced_html
 
@@ -124,8 +124,8 @@ def test_beginner_report_surfaces_hide_run_ids_and_use_chinese_status_labels():
     assert 'function renderBeginnerRunMeta(run)' in app_js
     assert 'function formatFriendlyDate(value)' in app_js
 
-    render_run_result = app_js[app_js.index("function renderRunResult(run)"):app_js.index("function renderRuns(runs)")]
-    render_runs = app_js[app_js.index("function renderRuns(runs)"):app_js.index("function renderQueueStats(stats)")]
+    render_run_result = app_js[app_js.index("function renderRunResult(run)"):app_js.index("function renderRuns(runs, imports = [])")]
+    render_runs = app_js[app_js.index("function renderRuns(runs, imports = [])"):app_js.index("function renderQueueStats(stats)")]
 
     assert "STATUS_LABELS[run.status]" in app_js
     for beginner_renderer in (render_run_result, render_runs):

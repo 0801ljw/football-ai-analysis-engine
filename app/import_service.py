@@ -43,6 +43,7 @@ def import_odds_payload(
     title: str = "",
     imports_root: Path,
     ledger_path: Path | None = None,
+    data_origin: str = "user_import",
 ) -> dict:
     if not isinstance(payload, dict):
         raise ValueError("payload must be a JSON object with a matches object")
@@ -73,7 +74,7 @@ def import_odds_payload(
         "source_declaration": source_declaration.strip(),
         "imported_at": imported_at,
         "health": health,
-        "data_origin": "user_import",
+        "data_origin": data_origin,
     }
     (import_dir / "metadata.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -111,7 +112,43 @@ def import_odds_payload(
         ),
         encoding="utf-8",
     )
-    return {**metadata, "report_file": f"imports/{import_id}/report.html", "prediction_file": f"imports/{import_id}/prediction.json", "prediction": prediction}
+    return {
+        **metadata,
+        "report_file": f"imports/{import_id}/report.html",
+        "report_url": f"/imports/{import_id}/report.html",
+        "prediction_file": f"imports/{import_id}/prediction.json",
+        "prediction": prediction,
+    }
+
+
+def list_imports(imports_root: Path) -> list[dict]:
+    """Import history for the workbench, newest first; metadata only."""
+    root = Path(imports_root)
+    if not root.exists():
+        return []
+    items = []
+    for metadata_path in root.glob("imp-*/metadata.json"):
+        try:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        import_id = str(metadata.get("import_id") or metadata_path.parent.name)
+        if not (metadata_path.parent / "report.html").exists():
+            continue
+        items.append(
+            {
+                "import_id": import_id,
+                "title": metadata.get("title") or "用户导入数据报告",
+                "source_declaration": metadata.get("source_declaration", ""),
+                "imported_at": metadata.get("imported_at", ""),
+                "data_origin": metadata.get("data_origin", "user_import"),
+                "health": metadata.get("health", {}),
+                "ledger_prediction_ids": metadata.get("ledger_prediction_ids", []),
+                "report_url": f"/imports/{import_id}/report.html",
+            }
+        )
+    items.sort(key=lambda item: item["imported_at"], reverse=True)
+    return items
 
 
 def _probability_summary(match: dict) -> str:

@@ -124,6 +124,37 @@ def record_result(path: Path, *, prediction_id: str, outcome: str) -> dict:
     )
 
 
+def list_predictions(path: Path) -> list[dict]:
+    """Predictions with settlement state, newest first, for the ledger UI."""
+    events = read_events(path)
+    outcomes = {
+        e["prediction_id"]: e.get("outcome")
+        for e in events
+        if e.get("type") == "result"
+    }
+    items = []
+    for event in events:
+        if event.get("type") != "prediction":
+            continue
+        outcome = outcomes.get(event["prediction_id"])
+        items.append(
+            {
+                "prediction_id": event["prediction_id"],
+                "source_id": event.get("source_id", ""),
+                "match_num": event.get("match_num", ""),
+                "home": event.get("home", ""),
+                "away": event.get("away", ""),
+                "probabilities": event.get("probabilities", {}),
+                "method": event.get("method", ""),
+                "recorded_at": event.get("recorded_at", ""),
+                "outcome": outcome,
+                "settled": outcome is not None,
+            }
+        )
+    items.sort(key=lambda item: item["recorded_at"], reverse=True)
+    return items
+
+
 def calibration_stats(path: Path) -> dict:
     events = read_events(path)
     predictions = {

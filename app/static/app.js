@@ -69,6 +69,10 @@ const demoRunButton = document.querySelector("#demo-run-button");
 const oddsImportForm = document.querySelector("#odds-import-form");
 const oddsImportResult = document.querySelector("#odds-import-result");
 const oddsImportSampleButton = document.querySelector("#odds-import-sample-button");
+const demoRunResult = document.querySelector("#demo-run-result");
+const ledgerList = document.querySelector("#ledger-list");
+const ledgerCalibration = document.querySelector("#ledger-calibration");
+const ledgerRefreshButton = document.querySelector("#ledger-refresh-button");
 const summaryDataSource = document.querySelector("#summary-data-source");
 const summaryRecentReports = document.querySelector("#summary-recent-reports");
 const summaryCurrentTask = document.querySelector("#summary-current-task");
@@ -215,6 +219,38 @@ function renderHealth(health) {
   return `<span class="health-pill" title="${summary}">有效 ${validCount} · 不可用 ${invalidCount}</span>`;
 }
 
+async function fetchReportBlobUrl(reportUrl) {
+  // Report routes require X-API-Token; a plain link/iframe cannot send it,
+  // so fetch with the saved token and hand the browser a blob URL.
+  const response = await fetch(reportUrl, { headers: authHeaders() });
+  if (!response.ok) {
+    throw new Error(`报告读取失败（${response.status}），请确认顶部 Token 已保存。`);
+  }
+  return URL.createObjectURL(await response.blob());
+}
+
+async function openAuthedReport(reportUrl) {
+  const win = window.open("", "_blank");
+  try {
+    const blobUrl = await fetchReportBlobUrl(reportUrl);
+    if (win) {
+      win.location.href = blobUrl;
+    } else {
+      window.location.href = blobUrl;
+    }
+  } catch (error) {
+    if (win) win.close();
+    window.alert(error.message);
+  }
+}
+
+function openReportButton(reportUrl, label = "打开报告") {
+  if (!reportUrl) {
+    return "";
+  }
+  return `<button type="button" class="secondary-button open-report-button" data-report-url="${escapeHtml(reportUrl)}">${label}</button>`;
+}
+
 function previewButton(reportUrl, runId) {
   if (!reportUrl) {
     return "";
@@ -358,9 +394,7 @@ function renderRunResult(run) {
   const reportUrl = escapeHtml(run.report_url || run.artifacts?.report_url || "");
   const health = run.odds_health;
   const healthSummary = escapeHtml(health?.summary || "");
-  const reportLink = reportUrl
-    ? `<a href="${reportUrl}" target="_blank" rel="noreferrer">打开报告</a>`
-    : "<span>暂无报告</span>";
+  const reportLink = reportUrl ? openReportButton(reportUrl) : "<span>暂无报告</span>";
   runResult.innerHTML = `
     <strong>${renderBeginnerRunTitle(run)}</strong>
     <span>${renderBeginnerRunMeta(run)}</span>
@@ -378,20 +412,45 @@ function renderRunResult(run) {
   `;
 }
 
-function renderRuns(runs) {
+function renderImportHistory(imports) {
+  if (!imports?.length) {
+    return "";
+  }
+  const rows = imports
+    .map((item) => {
+      const importId = escapeHtml(item.import_id);
+      const validNums = (item.health?.valid_nums || []).join(" ");
+      const origin = item.data_origin === "demo_sample" ? "Demo 样例（合成数据）" : "用户导入";
+      return `
+        <article class="run-row import-history-row">
+          <div>
+            <strong>${escapeHtml(item.title || "用户导入数据报告")}</strong>
+            <p>${origin} · 编号 ${escapeHtml(validNums || "未记录")} · 导入 ${escapeHtml(formatFriendlyDate(item.imported_at))}</p>
+            <p>${renderHealth(item.health)}</p>
+          </div>
+          <div class="run-links">${openReportButton(item.report_url)}${previewButton(item.report_url, importId)}</div>
+          <div class="report-preview" id="report-preview-${importId}" hidden></div>
+        </article>
+      `;
+    })
+    .join("");
+  return `<h3 class="history-subheading">导入报告</h3>${rows}`;
+}
+
+function renderRuns(runs, imports = []) {
   if (!runsList) {
     return;
   }
-  if (!runs.length) {
-    runsList.innerHTML = '<p class="muted empty-reports">从左侧生成第一份报告。</p>';
+  if (!runs.length && !imports.length) {
+    runsList.innerHTML = '<p class="muted empty-reports">从左侧生成第一份报告，或在下方导入数据。</p>';
     return;
   }
-  runsList.innerHTML = runs
+  runsList.innerHTML = renderImportHistory(imports) + (runs.length ? '<h3 class="history-subheading">任务报告</h3>' : "") + runs
     .map((run) => {
       const runId = escapeHtml(run.run_id);
       const reportUrl = escapeHtml(run.report_url || "");
       const report = reportUrl
-        ? `<a href="${reportUrl}" target="_blank" rel="noreferrer">打开报告</a>${previewButton(reportUrl, runId)}`
+        ? `${openReportButton(reportUrl)}${previewButton(reportUrl, runId)}`
         : '<span class="muted">无报告</span>';
       return `
         <article class="run-row">
@@ -663,6 +722,7 @@ if (authSaveButton && authTokenInput) {
     const me = await getJson("/api/me");
     updateAuthStatus(me.http_error ? `Token 已保存，但验证失败：${me.detail || "unknown error"}` : `已登录：${me.user?.username || "system"}（${me.user?.role || "unknown"}）`);
     await refreshRuns();
+    await refreshLedger();
   });
 }
 
@@ -672,10 +732,18 @@ if (authClearButton && authTokenInput) {
     authTokenInput.value = "";
     updateAuthStatus("已清除本机保存的 Token。");
     await refreshRuns();
+    await refreshLedger();
   });
 }
 
 document.addEventListener("click", (event) => {
+  const openButton = event.target.closest(".open-report-button");
+  if (openButton?.dataset.reportUrl) {
+    openAuthedReport(openButton.dataset.reportUrl);
+  }
+});
+
+document.addEventListener("click", async (event) => {
   const button = event.target.closest(".preview-report-button");
   if (!button) {
     return;
@@ -688,9 +756,18 @@ document.addEventListener("click", (event) => {
   }
   const isHidden = preview.hasAttribute("hidden");
   if (isHidden) {
-    preview.innerHTML = `<iframe title="报告预览 ${escapeHtml(runId)}" src="${escapeHtml(reportUrl)}"></iframe>`;
-    preview.removeAttribute("hidden");
-    button.textContent = "收起预览";
+    button.disabled = true;
+    try {
+      const blobUrl = await fetchReportBlobUrl(reportUrl);
+      preview.innerHTML = `<iframe title="报告预览 ${escapeHtml(runId)}" src="${blobUrl}"></iframe>`;
+      preview.removeAttribute("hidden");
+      button.textContent = "收起预览";
+    } catch (error) {
+      preview.innerHTML = `<p class="muted">${escapeHtml(error.message)}</p>`;
+      preview.removeAttribute("hidden");
+    } finally {
+      button.disabled = false;
+    }
   } else {
     preview.setAttribute("hidden", "");
     button.textContent = "预览报告";
@@ -732,12 +809,13 @@ async function refreshRuns() {
     }
   }
   const runsUrl = `/api/runs${params.toString() ? `?${params.toString()}` : ""}`;
-  const [payload, stats, failures] = await Promise.all([
+  const [payload, stats, failures, importsPayload] = await Promise.all([
     getJson(runsUrl),
     getJson("/api/runs/queue"),
     getJson("/api/runs/failures"),
+    getJson("/api/imports"),
   ]);
-  renderRuns(payload.runs || []);
+  renderRuns(payload.runs || [], importsPayload.imports || []);
   summarizeRunsForWorkbench(payload.runs || []);
   renderQueueStats(stats);
   renderFailureDashboard(failures);
@@ -822,7 +900,7 @@ function renderConsumerRun(run) {
   const runId = escapeHtml(run.run_id);
   const reportUrl = escapeHtml(run.report_url || run.artifacts?.report_url || "");
   const reportLink = reportUrl
-    ? `<a class="secondary-link" href="${reportUrl}" target="_blank" rel="noreferrer">打开报告</a>`
+    ? openReportButton(reportUrl)
     : '<span class="muted">报告生成中或暂无报告</span>';
   consumerRunResult.innerHTML = `
     <div class="consumer-status-card">
@@ -866,25 +944,38 @@ if (consumerDiscoverForm && consumerDiscoverResult) {
   });
 }
 
-if (demoRunButton && consumerNumsInput && consumerRunForm) {
-  demoRunButton.addEventListener("click", () => {
-    consumerNumsInput.value = "086 087 088";
-    const trialMode = consumerRunForm.querySelector('input[name="trial_mode"]');
-    if (trialMode) {
-      trialMode.checked = true;
+async function runDemoReport(target) {
+  if (target) {
+    target.textContent = "正在用合成样例生成报告...";
+  }
+  updateCurrentTaskSummary("running_report", "正在生成 Demo 样例报告");
+  setOnboardingStep("generate");
+  const payload = await postJson("/api/demo/report", {});
+  if (payload.http_error) {
+    if (target) {
+      target.innerHTML = `<p class="muted">Demo 生成失败（${payload.status_code}）：${escapeHtml(payload.detail || "unknown error")}。请先在页面顶部保存 Token。</p>`;
     }
-    const titleInput = consumerRunForm.querySelector('input[name="title"]');
-    if (titleInput) {
-      titleInput.value = "PitchMind Demo 赛前数据研究报告";
-    }
-    if (summaryDataSource) {
-      summaryDataSource.textContent = "体验模式已就绪";
-    }
-    updateConsumerSelectedNums();
-    updateCurrentTaskSummary("dry_run", "正在启动一键体验 Demo");
-    setOnboardingStep("generate");
-    consumerRunForm.requestSubmit();
-  });
+    updateCurrentTaskSummary("failed", "Demo 未生成，请检查 Token");
+    return;
+  }
+  const health = payload.health || {};
+  if (target) {
+    target.innerHTML = `
+      <div class="consumer-status-card">
+        <strong>${escapeHtml(payload.title || "Demo 样例报告")}</strong>
+        <span>合成数据 · 有效编号 ${(health.valid_nums || []).map(escapeHtml).join("、")} · ${escapeHtml(health.summary || "")}</span>
+        <div class="run-links">${openReportButton(payload.report_url, "打开 Demo 报告")}${previewButton(payload.report_url, payload.import_id)}</div>
+        <div class="report-preview" id="report-preview-${escapeHtml(payload.import_id)}" hidden></div>
+      </div>
+    `;
+  }
+  updateCurrentTaskSummary("idle", "Demo 样例报告已生成，可打开查看");
+  setOnboardingStep("review");
+  await refreshRuns();
+}
+
+if (demoRunButton) {
+  demoRunButton.addEventListener("click", () => runDemoReport(demoRunResult));
 }
 
 if (consumerRunForm && consumerRunResult) {
@@ -894,7 +985,13 @@ if (consumerRunForm && consumerRunResult) {
     const timeoutValue = Number(data.get("timeout") || 60);
     const nums = selectedConsumerNums();
     const trialMode = data.get("trial_mode") === "on";
-    consumerRunResult.textContent = trialMode ? "正在创建体验任务..." : "已提交任务，正在排队生成...";
+    if (trialMode) {
+      // Trial mode generates a real sample report via the import pipeline,
+      // not an empty dry-run record.
+      await runDemoReport(consumerRunResult);
+      return;
+    }
+    consumerRunResult.textContent = "已提交任务，正在排队生成...";
     updateCurrentTaskSummary(trialMode ? "dry_run" : "queued", trialMode ? "正在准备示例报告" : "任务已提交");
     setOnboardingStep("generate");
     const payload = await postJson("/api/runs", {
@@ -1153,11 +1250,14 @@ function renderOddsImportResult(payload) {
   }
   const health = payload.health || {};
   const validNums = Array.isArray(health.valid_nums) ? health.valid_nums.join("、") : "";
+  const ledgerCount = (payload.ledger_prediction_ids || []).length;
   oddsImportResult.innerHTML = `
     <p><strong>导入成功</strong> · ${escapeHtml(payload.import_id || "")}</p>
     <p>${escapeHtml(health.summary || "")}${validNums ? ` · 有效编号：${escapeHtml(validNums)}` : ""}</p>
     <p>来源声明（仅留痕）：${escapeHtml(payload.source_declaration || "")}</p>
-    <p>报告文件：${escapeHtml(payload.report_file || "")}（保存在本机导入目录）</p>
+    <p>已记入结算账本 ${ledgerCount} 笔预测，可在下方「结算账本」回填赛果；报告也已出现在历史报告中。</p>
+    <div class="run-links">${openReportButton(payload.report_url, "打开导入报告")}${previewButton(payload.report_url, payload.import_id)}</div>
+    <div class="report-preview" id="report-preview-${escapeHtml(payload.import_id || "")}" hidden></div>
   `;
 }
 
@@ -1201,7 +1301,118 @@ if (oddsImportForm && oddsImportResult) {
       title: String(data.get("title") || ""),
     });
     renderOddsImportResult(result);
+    if (!result.http_error) {
+      await refreshRuns();
+      await refreshLedger();
+    }
   });
 }
 
+function renderLedgerCalibration(stats) {
+  if (!ledgerCalibration) {
+    return;
+  }
+  if (stats.http_error) {
+    ledgerCalibration.innerHTML = `<p class="muted">校准统计读取失败（${stats.status_code}）：${escapeHtml(stats.detail || "unknown error")}。请先在页面顶部保存 Token。</p>`;
+    return;
+  }
+  const fmt = (value) => (value === null || value === undefined ? "—" : Number(value).toFixed(4));
+  const bins = (stats.bins || [])
+    .map((bin) => `<span>${escapeHtml(bin.range)}：${bin.count} 个 · 均值 ${fmt(bin.mean_probability)} · 实际 ${fmt(bin.observed_rate)}</span>`)
+    .join("");
+  ledgerCalibration.innerHTML = `
+    <div class="ledger-stats">
+      <span>已记录预测 ${Number(stats.predictions_recorded || 0)}</span>
+      <span>已结算 ${Number(stats.settled || 0)}</span>
+      <span>待回填 ${Number(stats.pending || 0)}</span>
+      <span>Brier ${fmt(stats.brier)}</span>
+      <span>Log-loss ${fmt(stats.log_loss)}</span>
+      <span>最高概率命中率 ${stats.argmax_accuracy === null || stats.argmax_accuracy === undefined ? "—" : `${(stats.argmax_accuracy * 100).toFixed(1)}%`}</span>
+      <span>哈希链 ${stats.chain_valid ? "完整" : "异常"}</span>
+    </div>
+    ${bins ? `<div class="ledger-bins">${bins}</div>` : ""}
+    <p class="muted">${escapeHtml(stats.sample_note || "")}</p>
+  `;
+}
+
+function renderLedgerList(payload) {
+  if (!ledgerList) {
+    return;
+  }
+  if (payload.http_error) {
+    ledgerList.innerHTML = `<p class="muted">账本读取失败（${payload.status_code}）：${escapeHtml(payload.detail || "unknown error")}</p>`;
+    return;
+  }
+  const predictions = payload.predictions || [];
+  if (!predictions.length) {
+    ledgerList.innerHTML = '<p class="muted">暂无预测记录；导入真实数据后会自动记账。</p>';
+    return;
+  }
+  const rows = predictions
+    .map((item) => {
+      const probs = Object.entries(item.probabilities || {})
+        .map(([label, p]) => `${escapeHtml(label)} ${(Number(p) * 100).toFixed(1)}%`)
+        .join(" · ");
+      const action = item.settled
+        ? `<span class="ledger-outcome">赛果：${escapeHtml(item.outcome)}</span>`
+        : `<label class="ledger-settle">赛果
+            <select data-ledger-outcome="${escapeHtml(item.prediction_id)}">
+              <option value="胜">胜</option><option value="平">平</option><option value="负">负</option>
+            </select>
+          </label>
+          <button type="button" class="secondary-button ledger-settle-button" data-prediction-id="${escapeHtml(item.prediction_id)}">回填</button>`;
+      return `
+        <article class="run-row ledger-row">
+          <div>
+            <strong>${escapeHtml(item.match_num)} · ${escapeHtml(item.home)} vs ${escapeHtml(item.away)}</strong>
+            <p>${probs}（去水市场隐含概率）· 记录 ${escapeHtml(formatFriendlyDate(item.recorded_at))}</p>
+          </div>
+          <div class="run-links">${action}</div>
+        </article>
+      `;
+    })
+    .join("");
+  ledgerList.innerHTML = rows;
+}
+
+async function refreshLedger() {
+  if (!ledgerList && !ledgerCalibration) {
+    return;
+  }
+  const [predictions, calibration] = await Promise.all([
+    getJson("/api/ledger/predictions"),
+    getJson("/api/ledger/calibration"),
+  ]);
+  renderLedgerList(predictions);
+  renderLedgerCalibration(calibration);
+}
+
+if (ledgerRefreshButton) {
+  ledgerRefreshButton.addEventListener("click", refreshLedger);
+}
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest(".ledger-settle-button");
+  if (!button) {
+    return;
+  }
+  const predictionId = button.dataset.predictionId;
+  const select = document.querySelector(`select[data-ledger-outcome="${CSS.escape(predictionId)}"]`);
+  if (!predictionId || !select) {
+    return;
+  }
+  button.disabled = true;
+  const payload = await postJson("/api/ledger/results", {
+    prediction_id: predictionId,
+    outcome: select.value,
+  });
+  if (payload.http_error) {
+    window.alert(`回填失败（${payload.status_code}）：${payload.detail || "unknown error"}`);
+    button.disabled = false;
+    return;
+  }
+  await refreshLedger();
+});
+
 refreshRuns();
+refreshLedger();

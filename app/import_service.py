@@ -15,7 +15,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from app.ledger import record_predictions
 from app.odds_health import inspect_odds_payload
+from app.prediction import build_prediction
 
 MAX_IMPORT_BYTES = 1_000_000
 MAX_MATCHES = 64
@@ -40,6 +42,7 @@ def import_odds_payload(
     source_declaration: str,
     title: str = "",
     imports_root: Path,
+    ledger_path: Path | None = None,
 ) -> dict:
     if not isinstance(payload, dict):
         raise ValueError("payload must be a JSON object with a matches object")
@@ -75,6 +78,29 @@ def import_odds_payload(
     (import_dir / "metadata.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    prediction = build_prediction(
+        run_id=import_id,
+        valid_odds_payload=payload,
+        odds_health=health,
+        odds_path="odds.json",
+        valid_odds_path="odds.json",
+        report_path="report.html",
+    )
+    prediction["source"].update(
+        {"source_type": "user_import", "source_label": "用户自备数据导入"}
+    )
+    (import_dir / "prediction.json").write_text(
+        json.dumps(prediction, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    ledger_entries = (
+        record_predictions(ledger_path, source_id=import_id, matches=prediction["matches"])
+        if ledger_path is not None
+        else []
+    )
+    metadata["ledger_prediction_ids"] = [e["prediction_id"] for e in ledger_entries]
+    (import_dir / "metadata.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     (import_dir / "report.html").write_text(
         render_odds_report(
             payload,
@@ -85,7 +111,20 @@ def import_odds_payload(
         ),
         encoding="utf-8",
     )
-    return {**metadata, "report_file": f"imports/{import_id}/report.html"}
+    return {**metadata, "report_file": f"imports/{import_id}/report.html", "prediction_file": f"imports/{import_id}/prediction.json", "prediction": prediction}
+
+
+def _probability_summary(match: dict) -> str:
+    from app.probability import match_probabilities
+
+    market = match_probabilities(match)["markets"].get("1x2")
+    if not market:
+        return "—"
+    parts = " / ".join(
+        f"{html.escape(label)} {outcome['probability']:.1%}"
+        for label, outcome in market["outcomes"].items()
+    )
+    return f"{parts}<br>（去水市场隐含概率，非独立模型）"
 
 
 def _market_summary(match: dict) -> str:
@@ -121,11 +160,12 @@ def render_odds_report(
     for num in health["valid_nums"]:
         match = matches.get(num, {}) if isinstance(matches, dict) else {}
         rows.append(
-            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
+            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
                 html.escape(str(num)),
                 html.escape(str(match.get("主队", ""))),
                 html.escape(str(match.get("客队", ""))),
                 _market_summary(match),
+                _probability_summary(match),
             )
         )
     intel_block = (
@@ -144,7 +184,7 @@ def render_odds_report(
         f"<h1>{html.escape(title)}</h1>"
         + (f"<p>{html.escape(source_note)}</p>" if source_note else "")
         + (f"<p>{html.escape(generated_note)}</p>" if generated_note else "")
-        + "<table><thead><tr><th>编号</th><th>主队</th><th>客队</th><th>市场数据（用户提供）</th></tr></thead>"
+        + "<table><thead><tr><th>编号</th><th>主队</th><th>客队</th><th>市场数据（用户提供）</th><th>胜平负概率</th></tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table>"
         f"{intel_block}"
         "<p>本报告由用户自备数据在本地生成，仅供研究学习，不构成投注建议或收益承诺。</p>"

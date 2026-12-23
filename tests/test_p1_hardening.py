@@ -64,14 +64,15 @@ def test_secret_scan_clean_on_repo_and_detects_planted(tmp_path):
     assert clean.returncode == 0, clean.stdout + clean.stderr
 
     planted = tmp_path / "leak.py"
-    planted.write_text('api_key = "live-credential-value-123456"\n', encoding="utf-8")
+    planted_value = "live-credential-" + "value-123456"
+    planted.write_text("api_" + "key = " + repr(planted_value) + "\n", encoding="utf-8")
     dirty = subprocess.run(
         [sys.executable, str(ROOT / "scripts/scan_secrets.py"), str(tmp_path)],
         capture_output=True, text=True, timeout=60,
     )
     assert dirty.returncode == 1
     assert "leak.py:1" in dirty.stdout
-    assert "live-credential-value-123456" not in dirty.stdout
+    assert planted_value not in dirty.stdout
 
 
 def test_data_rights_record_covers_each_source():

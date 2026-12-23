@@ -4,8 +4,11 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.odds_health import MARKET_KEYS
+from app.probability import DISCLAIMER as PROBABILITY_DISCLAIMER
+from app.probability import METHOD as PROBABILITY_METHOD
+from app.probability import match_probabilities
 
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 
 _MATCH_MARKET_FIELDS = ("has_1x2", "has_handicap", "has_total_goals", "has_correct_score", "has_half_full")
 _MARKET_FIELD_ALIASES: dict[str, tuple[str, ...]] = {
@@ -104,6 +107,7 @@ def build_prediction(
                     "grade": _match_grade(markets),
                     "missing": _match_missing(markets),
                 },
+                "probabilities": match_probabilities(match),
             }
         )
 
@@ -175,6 +179,12 @@ def build_prediction(
                 "has_correct_score": aggregate_signals["has_correct_score"],
                 "has_half_full": aggregate_signals["has_half_full"],
             },
+        },
+        "probability_model": {
+            "method": PROBABILITY_METHOD,
+            "independent_model": False,
+            "source": "market_implied_from_user_supplied_odds",
+            "disclaimer": PROBABILITY_DISCLAIMER,
         },
         "matches": matches,
         "data_trust": {

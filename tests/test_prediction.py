@@ -30,7 +30,7 @@ def test_build_prediction_grades_a_when_all_valid_and_four_market_signals(tmp_pa
         report_path=str(tmp_path / "report.html"),
     )
 
-    assert prediction["schema_version"] == "1.1"
+    assert prediction["schema_version"] == "1.2"
     assert prediction["source"]["source_label"] == "竞彩公开接口实时抓取"
     assert prediction["data_trust"]["grade"] == "A"
     assert prediction["data_trust"]["trust_level"] == "高"

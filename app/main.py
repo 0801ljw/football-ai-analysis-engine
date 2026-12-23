@@ -36,7 +36,8 @@ from app.schemas import (
 )
 from app.setup_guide import build_setup_guide
 from app.import_service import import_odds_payload
-from app.schemas import OddsImportRequest
+from app.ledger import calibration_stats, record_result
+from app.schemas import LedgerResultRequest, OddsImportRequest
 from app.skill_bridge import SkillBridge
 from app.sporttery_service import SportteryService
 
@@ -288,9 +289,29 @@ def api_odds_import(payload: OddsImportRequest, user: dict = Depends(current_use
             source_declaration=payload.source_declaration,
             title=payload.title,
             imports_root=settings.runs_path / "imports",
+            ledger_path=settings.runs_path / "ledger.jsonl",
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/ledger/results")
+def api_ledger_record_result(payload: LedgerResultRequest, user: dict = Depends(current_user)):
+    """Append a settled outcome to the append-only ledger."""
+    try:
+        return record_result(
+            settings.runs_path / "ledger.jsonl",
+            prediction_id=payload.prediction_id,
+            outcome=payload.outcome,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/ledger/calibration")
+def api_ledger_calibration(user: dict = Depends(current_user)):
+    """Calibration stats with honest sample-size labelling."""
+    return calibration_stats(settings.runs_path / "ledger.jsonl")
 
 
 @app.get("/api/desktop/data-status", dependencies=[Depends(require_desktop_mode)])

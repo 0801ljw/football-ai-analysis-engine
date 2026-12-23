@@ -178,6 +178,29 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
+
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; "
+    "font-src 'self'; "
+    "connect-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "frame-ancestors 'none'; "
+    "form-action 'self'"
+)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
 app.mount("/static", StaticFiles(directory=resource_path("app", "static")), name="static")
 templates = Jinja2Templates(directory=resource_path("app", "templates"))
 
@@ -198,7 +221,7 @@ def index(request: Request):
         {
             "app_name": settings.app_name,
             "matches": adapter.list_matches(),
-            "skill_available": settings.skill_path.exists(),
+            "skill_available": False,
             "desktop_mode": settings.desktop_mode,
         },
     )
@@ -280,21 +303,15 @@ def api_desktop_data_status(user: dict = Depends(current_user)):
     )
 
 
+_FETCH_DISABLED_DETAIL = (
+    "odds fetching is disabled: no data-source authorization on record "
+    "(see docs/DATA_RIGHTS.md). Import user-supplied data via POST /api/odds/import."
+)
+
+
 @app.post("/api/odds/fetch")
 def api_odds_fetch(payload: OddsFetchRequest, user: dict = Depends(current_user)):
-    service = SportteryService(get_skill_bridge())
-    nums = service.parse_nums(payload.nums) if isinstance(payload.nums, str) else payload.nums
-    out_path = Path(payload.out_path) if payload.out_path else None
-    try:
-        command = service.build_fetch_odds_command(nums, out_path)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    if payload.dry_run:
-        return {"dry_run": True, "parsed_nums": nums, "command": command}
-    result = service.fetch_odds(nums, out=out_path)
-    result["dry_run"] = False
-    result["parsed_nums"] = nums
-    return result
+    raise HTTPException(status_code=410, detail=_FETCH_DISABLED_DETAIL)
 
 
 @app.post("/api/odds/inspect")
@@ -317,54 +334,7 @@ def api_odds_inspect(payload: OddsInspectRequest, user: dict = Depends(current_u
 
 @app.post("/api/odds/discover")
 def api_odds_discover(payload: OddsDiscoverRequest, user: dict = Depends(current_user)):
-    service = SportteryService(get_skill_bridge())
-    nums = service.parse_nums(payload.nums) if isinstance(payload.nums, str) else payload.nums
-    timeout = payload.timeout if payload.timeout is not None else settings.default_command_timeout
-    with tempfile.TemporaryDirectory(prefix="wc-odds-discover-") as tmp_dir:
-        odds_path = Path(tmp_dir) / "odds.json"
-        try:
-            result = service.fetch_odds(nums, out=odds_path, timeout=timeout)
-            if result.get("ok") is not True:
-                safe_fetch = _safe_fetch_result(result) if settings.desktop_mode else result
-                response_payload = {
-                    "ok": False,
-                    "valid_nums": [],
-                    "invalid": {},
-                    "markets": {},
-                    "summary": "odds availability check failed before health inspection.",
-                    "error": _safe_fetch_error(result) if settings.desktop_mode else result.get("error") or {"code": "fetch_failed", "message": "fetch_odds failed"},
-                    "fetch": safe_fetch,
-                }
-                _record_public_probe_if_desktop(False, nums, response_payload)
-                return response_payload
-            health = inspect_odds_payload(load_odds_file(odds_path))
-            safe_fetch = _safe_fetch_result(result) if settings.desktop_mode else result
-            response_payload = {
-                "ok": health["ok"],
-                "valid_nums": health["valid_nums"],
-                "invalid": health["invalid"],
-                "markets": health["markets"],
-                "summary": health["summary"],
-                "health": health,
-                "fetch": safe_fetch,
-            }
-            _record_public_probe_if_desktop(bool(health["ok"]), nums, response_payload)
-            return response_payload
-        except Exception as exc:
-            response_payload = {
-                "ok": False,
-                "valid_nums": [],
-                "invalid": {},
-                "markets": {},
-                "summary": "odds availability check failed before health inspection.",
-                "error": (
-                    {"code": "discover_error", "message": "odds availability check failed before health inspection"}
-                    if settings.desktop_mode
-                    else {"code": "discover_error", "type": exc.__class__.__name__, "message": str(exc)}
-                ),
-            }
-            _record_public_probe_if_desktop(False, nums, response_payload)
-            return response_payload
+    raise HTTPException(status_code=410, detail=_FETCH_DISABLED_DETAIL)
 
 
 @app.post("/api/reports/build")
@@ -625,19 +595,3 @@ def _is_allowed_read_path(path: Path) -> bool:
         Path("/private/tmp").resolve(),
     ]
     return any(path == root or root in path.parents for root in allowed_roots)
-
-
-def _safe_fetch_result(result: dict) -> dict:
-    allowed = ("ok", "returncode", "duration_seconds")
-    return {key: result[key] for key in allowed if key in result}
-
-
-def _safe_fetch_error(result: dict) -> dict:
-    error = result.get("error") if isinstance(result, dict) else None
-    code = error.get("code") if isinstance(error, dict) else "fetch_failed"
-    return {"code": code or "fetch_failed", "message": "odds availability check failed"}
-
-
-def _record_public_probe_if_desktop(ok: bool, nums: list[str], payload: dict) -> None:
-    if settings.desktop_mode:
-        _public_probe_tracker.record_discover(ok=ok, nums=nums, payload=payload)

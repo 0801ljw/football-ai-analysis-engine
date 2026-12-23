@@ -9,7 +9,7 @@
   },
   "app": {
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
     },
     "windows": [
       {
@@ -22,14 +22,22 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["dmg", "nsis"],
+    "targets": [
+      "dmg",
+      "nsis"
+    ],
     "publisher": "PitchMind",
     "copyright": "Copyright PitchMind contributors",
     "category": "Productivity",
     "shortDescription": "足球赛事 AI 推演引擎",
     "longDescription": "Independent football match research and simulation desktop tool. No official tournament affiliation, betting advice, or return promise.",
-    "externalBin": ["binaries/pitchmind-sidecar"],
-    "icon": ["icons/icon.png", "icons/icon.ico"],
+    "externalBin": [
+      "binaries/pitchmind-sidecar"
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
     "createUpdaterArtifacts": false,
     "macOS": {
       "minimumSystemVersion": "10.13"

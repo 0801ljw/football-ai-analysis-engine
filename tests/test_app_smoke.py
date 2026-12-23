@@ -66,7 +66,7 @@ def test_homepage_beginner_friendly_workbench_information_architecture():
     assert 'class="recent-reports-card"' in html
     assert "官方场次编号" in html
     assert "体验模式：使用示例数据" in html
-    assert "取消勾选后进入真实模式并获取公开赛事数据" in html
+    assert "真实数据请通过下方导入入口提供（自动抓取已停用）" in html
     assert "开始生成报告" in html
     assert "从左侧生成第一份报告" in html
     assert html.count('class="advanced-tools"') == 1
@@ -75,7 +75,7 @@ def test_homepage_beginner_friendly_workbench_information_architecture():
     advanced_index = html.index('<details class="advanced-tools" id="advanced-tools"')
     beginner_html = html[:advanced_index]
     advanced_html = html[advanced_index:]
-    for technical_term in ("X-API-Token", "Skill 状态", "Runtime doctor", "Admin", "runs/"):
+    for technical_term in ("X-API-Token", "Skill 状态", "Runtime doctor", "Admin", "docs/DATA_RIGHTS.md"):
         assert technical_term not in beginner_html
         assert technical_term in advanced_html
 
@@ -242,19 +242,15 @@ def test_api_admin_usage_and_run_index(monkeypatch, tmp_path):
     assert "quota" in usage_response.json()
 
 
-def test_api_odds_fetch_dry_run_returns_command():
+def test_api_odds_fetch_is_disabled_without_authorization():
     response = client.post(
         "/api/odds/fetch",
         json={"nums": "086 087,088", "dry_run": True, "out_path": "/tmp/odds.json"},
     )
 
-    assert response.status_code == 200
-    data = response.json()
-    assert data["dry_run"] is True
-    assert data["parsed_nums"] == ["086", "087", "088"]
-    assert data["command"][0] == "python3"
-    assert "fetch_sporttery.py" in data["command"][1]
-    assert "--out" in data["command"]
+    assert response.status_code == 410
+    assert "disabled" in response.json()["detail"]
+    assert "/api/odds/import" in response.json()["detail"]
 
 
 def test_api_reports_build_dry_run_returns_command():
@@ -272,8 +268,7 @@ def test_api_reports_build_dry_run_returns_command():
     assert response.status_code == 200
     data = response.json()
     assert data["dry_run"] is True
-    assert data["command"][0] == "python3"
-    assert "gen_multi_market_report.py" in data["command"][1]
+    assert data["command"][0] == "in-repo-report-renderer"
     assert "--theme" in data["command"]
 
 
@@ -514,69 +509,20 @@ def test_api_run_odds_health_returns_logged_health(monkeypatch, tmp_path):
     assert data["summary"] == "已记录"
 
 
-def test_api_odds_discover_returns_health_without_creating_run(monkeypatch, tmp_path):
+def test_api_odds_discover_is_disabled_without_authorization(monkeypatch, tmp_path):
     manager = RunManager(root=tmp_path / "runs")
     monkeypatch.setattr("app.main.get_run_manager", lambda: manager)
 
-    def fake_fetch(self, nums, out=None, timeout=30):
-        assert nums == ["086", "091"]
-        assert timeout == 9
-        assert out is not None
-        out.write_text(
-            '{"matches":{"086":{"error":"未在受注列表中找到该编号"},"091":{"主队":"巴西","客队":"德国","胜平负":{}}}}',
-            encoding="utf-8",
-        )
-        return {"ok": True, "command": ["fetch"], "stdout": "", "stderr": ""}
+    def forbidden_fetch(self, nums, out=None, timeout=30):
+        raise AssertionError("fetch must not be called while disabled")
 
-    monkeypatch.setattr("app.main.SportteryService.fetch_odds", fake_fetch)
+    monkeypatch.setattr("app.main.SportteryService.fetch_odds", forbidden_fetch)
 
     response = client.post("/api/odds/discover", json={"nums": "086 091", "timeout": 9})
 
-    assert response.status_code == 200
-    data = response.json()
-    assert data["ok"] is True
-    assert data["valid_nums"] == ["091"]
-    assert data["invalid"] == {"086": "未在受注列表中找到该编号"}
-    assert data["markets"]["091"]["has_spf"] is True
-    assert data["summary"]
+    assert response.status_code == 410
+    assert "disabled" in response.json()["detail"]
     assert manager.list_runs() == []
-
-
-
-def test_api_odds_discover_preserves_raw_fetch_payload_outside_desktop(monkeypatch):
-    def fake_fetch(self, nums, out=None, timeout=30):
-        assert out is not None
-        out.write_text('{"matches":{"086":{"主队":"巴西","客队":"德国","胜平负":{}}}}', encoding="utf-8")
-        return {"ok": True, "returncode": 0, "command": ["fetch", "raw"], "stdout": "raw stdout", "stderr": "raw stderr"}
-
-    monkeypatch.setattr("app.main.SportteryService.fetch_odds", fake_fetch)
-
-    response = client.post("/api/odds/discover", json={"nums": "086"})
-
-    assert response.status_code == 200
-    assert response.json()["fetch"] == {
-        "ok": True,
-        "returncode": 0,
-        "command": ["fetch", "raw"],
-        "stdout": "raw stdout",
-        "stderr": "raw stderr",
-    }
-
-
-
-def test_api_odds_discover_returns_structured_error_on_fetch_failure(monkeypatch):
-    def fake_fetch(self, nums, out=None, timeout=30):
-        return {"ok": False, "error": {"code": "script_unavailable", "message": "missing"}}
-
-    monkeypatch.setattr("app.main.SportteryService.fetch_odds", fake_fetch)
-
-    response = client.post("/api/odds/discover", json={"nums": ["086"]})
-
-    assert response.status_code == 200
-    data = response.json()
-    assert data["ok"] is False
-    assert data["error"]["code"] == "script_unavailable"
-    assert data["valid_nums"] == []
 
 
 def test_api_runs_phase8_queue_recover_failures_and_export(monkeypatch, tmp_path):

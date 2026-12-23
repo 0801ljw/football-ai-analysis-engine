@@ -11,7 +11,7 @@ from app.skill_bridge import SkillBridge
 
 
 COMPLIANCE_NOTICE = "独立数据研究工具，与任何赛事组织方无官方关联；不构成任何投注建议或收益承诺。"
-PUBLIC_SOURCE_NAME = "public/sporttery explicit probe"
+PUBLIC_SOURCE_NAME = "public/sporttery fetch (disabled: no authorization on record)"
 LOCAL_FALLBACK_SOURCE = "local/demo/offline"
 
 
@@ -66,13 +66,12 @@ def build_desktop_data_status(
     user_key = _safe_key_status(key_status)
     skill = _skill_status(bridge)
 
+    # External fetch/skill are disabled by design (no data authorization);
+    # that is the intended state, not degradation. Only the local
+    # fallback/import path being unavailable degrades the product.
     degraded_reasons: list[str] = []
     if not local_fallback["available"]:
         degraded_reasons.append("local demo fallback unavailable")
-    if not skill["available"]:
-        degraded_reasons.append(f"Hermes skill unavailable: {skill['reason']}")
-    if public_source["status"] != "success":
-        degraded_reasons.append(public_source.get("reason") or "public source not checked")
 
     degraded = bool(degraded_reasons)
     return {
@@ -81,6 +80,13 @@ def build_desktop_data_status(
         "sources": {
             "local_fallback": local_fallback,
             "public_source": public_source,
+            "external_skill": skill,
+            "user_import": {
+                "available": True,
+                "source": "user-supplied import (POST /api/odds/import)",
+                "realtime": False,
+                "reason": "source declaration recorded; rights remain supplier responsibility",
+            },
             "user_key": user_key,
         },
         "degraded": degraded,
@@ -108,10 +114,10 @@ def _public_source_status(public_probe: dict[str, Any] | None) -> dict[str, Any]
     base = {
         "available": False,
         "source": PUBLIC_SOURCE_NAME,
-        "status": "not_checked",
+        "status": "disabled",
         "realtime": False,
         "network_implicit": False,
-        "reason": "not_checked: no explicit successful discover/fetch metadata recorded in this process",
+        "reason": "disabled: no data-source authorization on record (docs/DATA_RIGHTS.md); use user import",
     }
     if not public_probe:
         return base
@@ -149,14 +155,16 @@ def _safe_key_status(key_status: dict[str, Any]) -> dict[str, Any]:
 
 
 def _skill_status(bridge: SkillBridge) -> dict[str, Any]:
-    available = bridge.available()
-    if available:
-        return {"available": True, "reason": "skill directory exists"}
-    return {"available": False, "reason": "required local skill directory is not available"}
+    return {
+        "available": False,
+        "disabled": True,
+        "reason": "external skill call path disabled; in-repo renderer + user import instead",
+    }
 
 
 def _safe_error_reason(code: str) -> str:
     reasons = {
+        "external_fetch_disabled": "odds fetching disabled: no data-source authorization on record",
         "script_unavailable": "explicit public data probe failed: required fetch script unavailable",
         "timeout": "explicit public data probe failed: fetch timed out",
         "validation_error": "explicit public data probe failed: invalid match numbers",

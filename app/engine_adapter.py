@@ -10,7 +10,7 @@ from app.content_renderer import render_content_copy
 
 
 class WorldCupEngineAdapter:
-    """Adapter boundary for the current demo data and the future Hermes skill engine."""
+    """Adapter boundary for demo data; external skill engine is disabled."""
 
     def __init__(self, settings: Settings | None = None):
         self.settings = settings or get_settings()
@@ -63,8 +63,8 @@ class WorldCupEngineAdapter:
             "compliance_status": assert_compliant(compliance_text),
             "engine": {
                 "source": "demo",
-                "skill_path": str(self.skill_path),
-                "skill_available": self.skill_path.exists(),
+                "skill_available": False,
+                "external_skill": "disabled",
                 "mode": "deterministic_fallback",
             },
         }
@@ -108,7 +108,7 @@ class WorldCupEngineAdapter:
             f"{match['num']} 号场次仍使用 demo 数据，source=demo。",
             "当前没有接入实时赔率、首发、伤停与盘口变化，因此只展示研究型概率分布。",
             style_note,
-            "真实引擎接入后，adapter 会把 Hermes skill 的概率、比分网格和风险层结果映射到同一报告结构。",
+            "外部 skill 引擎已停用；真实数据请通过用户导入入口提供，报告由仓内渲染器生成。",
         ]
 
     @staticmethod

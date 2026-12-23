@@ -59,9 +59,12 @@ def test_build_status_is_honest_when_only_demo_exists_and_no_probe_or_key(tmp_pa
         public_probe=None,
     )
 
-    assert status["status"] == "degraded"
-    assert status["degraded"] is True
-    assert "Hermes skill unavailable" in status["reason"]
+    # External fetch/skill disabled by design is not degradation.
+    assert status["status"] == "ready"
+    assert status["degraded"] is False
+    assert status["reason"] is None
+    assert status["sources"]["external_skill"]["disabled"] is True
+    assert status["sources"]["user_import"]["available"] is True
     assert status["compliance_notice"] == COMPLIANCE_NOTICE
     assert status["sources"]["local_fallback"] == {
         "available": True,
@@ -71,7 +74,7 @@ def test_build_status_is_honest_when_only_demo_exists_and_no_probe_or_key(tmp_pa
     }
     assert "path" not in status["sources"]["local_fallback"]
     assert status["sources"]["public_source"]["available"] is False
-    assert status["sources"]["public_source"]["status"] == "not_checked"
+    assert status["sources"]["public_source"]["status"] == "disabled"
     assert status["sources"]["public_source"]["realtime"] is False
     assert status["sources"]["public_source"]["network_implicit"] is False
     assert status["sources"]["user_key"]["configured"] is False
@@ -179,25 +182,20 @@ def test_data_status_endpoint_returns_safe_desktop_shape_with_key_and_probe(monk
     assert "missing-secret-skill" not in response.text
 
 
-def test_discover_hook_records_only_sanitized_probe_in_desktop_mode(monkeypatch, tmp_path):
+def test_discover_is_disabled_and_records_no_probe_in_desktop_mode(monkeypatch, tmp_path):
     settings = _install_settings(monkeypatch, tmp_path)
     _write_demo(settings.data_path)
 
-    def fake_fetch(self, nums, out=None, timeout=30):
-        assert out is not None
-        out.write_text('{"matches":{"086":{"主队":"巴西","客队":"德国","胜平负":{}}}}', encoding="utf-8")
-        return {"ok": True, "command": ["fetch", RAW_KEY], "stdout": RAW_KEY, "stderr": RAW_KEY}
+    def forbidden_fetch(self, nums, out=None, timeout=30):
+        raise AssertionError("fetch must not be called while disabled")
 
-    monkeypatch.setattr("app.main.SportteryService.fetch_odds", fake_fetch)
+    monkeypatch.setattr("app.main.SportteryService.fetch_odds", forbidden_fetch)
 
     discover = client.post("/api/odds/discover", json={"nums": "086"})
-    assert discover.status_code == 200
+    assert discover.status_code == 410
     assert RAW_KEY not in discover.text
-    assert "command" not in discover.json()["fetch"]
-    assert "stdout" not in discover.json()["fetch"]
-    assert "stderr" not in discover.json()["fetch"]
 
     status = client.get("/api/desktop/data-status")
     assert status.status_code == 200
-    assert status.json()["sources"]["public_source"]["status"] == "success"
+    assert status.json()["sources"]["public_source"]["status"] == "disabled"
     assert RAW_KEY not in status.text

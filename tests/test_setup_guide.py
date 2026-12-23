@@ -29,7 +29,7 @@ def test_build_setup_guide_ready_when_required_paths_exist(tmp_path):
     assert "scripts/doctor.sh" in guide["commands"]
 
 
-def test_build_setup_guide_missing_skill_is_degraded_not_fatal(tmp_path):
+def test_build_setup_guide_missing_skill_is_ready_external_disabled(tmp_path):
     data_path = tmp_path / "data.json"
     data_path.write_text("{}", encoding="utf-8")
     settings = SimpleNamespace(
@@ -44,10 +44,9 @@ def test_build_setup_guide_missing_skill_is_degraded_not_fatal(tmp_path):
 
     guide = build_setup_guide(settings)
 
-    assert guide["status"] == "degraded"
-    skill_missing = next(item for item in guide["missing"] if item["id"] == "skill_path")
-    assert skill_missing["fatal"] is False
-    assert "demo fallback" in skill_missing["summary"].lower()
+    assert guide["status"] == "ready"
+    assert guide["missing"] == []
+    assert guide["config"]["external_skill"] == "disabled"
 
 
 def test_setup_script_exists_and_is_executable():

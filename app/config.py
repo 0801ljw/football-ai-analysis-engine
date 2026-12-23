@@ -10,7 +10,9 @@ from app.resources import ROOT_DIR, resource_path
 DEFAULT_APP_NAME = "足球赛事 AI 推演引擎"
 DEFAULT_DATA_PATH = resource_path("data", "demo_matches.json")
 DEFAULT_RUNS_PATH = ROOT_DIR / "runs"
-DEFAULT_SKILL_PATH = Path.home() / ".hermes" / "skills" / "leisure" / "worldcup2026-betting-analyst"
+# Deprecated: external Hermes skill call path is disabled (see docs/DATA_RIGHTS.md).
+# Kept only so old WC_SKILL_PATH settings parse without effect; never executed.
+DEFAULT_SKILL_PATH = ROOT_DIR / ".external-skill-disabled"
 DEFAULT_MAX_RUN_MATCHES = 8
 DEFAULT_MAX_CONCURRENT_RUNS = 1
 DEFAULT_DEFAULT_COMMAND_TIMEOUT = 60

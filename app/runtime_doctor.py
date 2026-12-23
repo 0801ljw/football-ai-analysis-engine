@@ -10,7 +10,6 @@ from app.config import ROOT_DIR, get_settings
 
 
 PROJECT_FILES = ("app/main.py", "scripts/start.sh", "scripts/smoke.sh", "scripts/setup.sh", "scripts/package_release.sh", "scripts/external_trial_smoke.py", "pyproject.toml")
-SKILL_SCRIPTS = ("scripts/fetch_sporttery.py", "scripts/gen_multi_market_report.py")
 SHELL_SCRIPTS = ("scripts/start.sh", "scripts/smoke.sh", "scripts/setup.sh", "scripts/package_release.sh", "scripts/external_trial_smoke.py")
 PUBLIC_HOSTS = {"0.0.0.0", "::", "*"}
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -39,8 +38,7 @@ def run_doctor(
         _settings_check(active_settings),
         _desktop_runtime_check(active_settings),
         _exposure_security_check(active_settings),
-        _skill_path_check(active_settings.skill_path),
-        _skill_scripts_check(active_settings.skill_path),
+        _external_skill_check(),
         _shell_scripts_check(root),
         _runs_parent_writable_check(active_settings.runs_path),
     ]
@@ -104,7 +102,7 @@ def _settings_check(settings: Any) -> dict[str, Any]:
         "status": "pass",
         "summary": "Runtime settings loaded.",
         "detail": {
-            "skill_path": str(settings.skill_path),
+            "external_skill": "disabled",
             "runs_path": str(settings.runs_path),
             "max_run_matches": settings.max_run_matches,
             "default_command_timeout": settings.default_command_timeout,
@@ -189,35 +187,13 @@ def assert_safe_external_binding(settings: Any | None = None) -> None:
         raise RuntimeError(check["summary"])
 
 
-def _skill_path_check(skill_path: Path) -> dict[str, Any]:
-    exists = skill_path.expanduser().exists()
+def _external_skill_check() -> dict[str, Any]:
     return {
-        "id": "skill_path",
-        "label": "Hermes skill path",
-        "status": "pass" if exists else "warn",
-        "summary": "Hermes skill path exists." if exists else "Hermes skill path is missing; demo fallback remains available.",
-        "detail": {"path": str(skill_path), "exists": exists},
-    }
-
-
-def _skill_scripts_check(skill_path: Path) -> dict[str, Any]:
-    base = skill_path.expanduser()
-    if not base.exists():
-        return {
-            "id": "skill_scripts",
-            "label": "Hermes skill scripts",
-            "status": "warn",
-            "summary": "Hermes skill scripts were not checked because the skill path is missing; demo fallback remains available.",
-            "detail": {"skill_path": str(skill_path), "scripts": {}, "missing": list(SKILL_SCRIPTS)},
-        }
-    scripts = {relative: (base / relative).exists() for relative in SKILL_SCRIPTS}
-    missing = [relative for relative, exists in scripts.items() if not exists]
-    return {
-        "id": "skill_scripts",
-        "label": "Hermes skill scripts",
-        "status": "fail" if missing else "pass",
-        "summary": "Required Hermes skill scripts exist." if not missing else f"Missing Hermes skill scripts: {', '.join(missing)}.",
-        "detail": {"skill_path": str(skill_path), "scripts": scripts, "missing": missing},
+        "id": "external_skill",
+        "label": "External skill / odds fetching",
+        "status": "pass",
+        "summary": "Disabled by design: no data-source authorization on record; user import + in-repo renderer are the supported path.",
+        "detail": {"disabled": True, "replacement": "POST /api/odds/import"},
     }
 
 

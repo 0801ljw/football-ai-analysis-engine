@@ -17,7 +17,6 @@ from app.prediction import build_prediction
 from app.run_index import RunIndex
 from app.report_service import ReportService
 from app.report_service import ALLOWED_THEMES
-from app.skill_bridge import SkillBridge
 from app.sporttery_service import SportteryService
 
 
@@ -53,6 +52,7 @@ def classify_run_failure(log: dict) -> str:
     for item in candidates:
         code = str(item.get("code") or "")
         if code in {
+            "external_fetch_disabled",
             "script_unavailable",
             "fetch_failed",
             "odds_missing",
@@ -106,14 +106,13 @@ class RunManager:
         auto_recover: bool = False,
     ):
         settings = get_settings()
-        bridge = SkillBridge(settings.skill_path)
         self.root = root or settings.runs_path
         self.max_run_matches = settings.max_run_matches
         self.max_concurrent_runs = max(1, int(max_concurrent_runs or settings.max_concurrent_runs))
         self.default_command_timeout = settings.default_command_timeout
         self.index = RunIndex(settings.db_path)
-        self.sporttery_service = sporttery_service or SportteryService(bridge)
-        self.report_service = report_service or ReportService(bridge)
+        self.sporttery_service = sporttery_service or SportteryService()
+        self.report_service = report_service or ReportService()
         self._queue: queue.Queue[str] = queue.Queue()
         self._worker_started = 0
         self._worker_lock = threading.Lock()
@@ -362,12 +361,15 @@ class RunManager:
         report_path = run_dir / "report.html"
         prediction_path = run_dir / "prediction.json"
         try:
-            fetch_command = self.sporttery_service.build_fetch_odds_command(nums, odds_path)
             report_command = self.report_service.build_report_command(valid_odds_path, report_path, title, theme)
             if dry_run:
                 log["status"] = "dry_run"
                 log["steps"] = {
-                    "fetch_odds": {"dry_run": True, "command": fetch_command},
+                    "fetch_odds": {
+                        "dry_run": True,
+                        "disabled": True,
+                        "error": {"code": "external_fetch_disabled", "message": "odds fetching disabled; import user-supplied data via POST /api/odds/import"},
+                    },
                     "generate_report": {"dry_run": True, "command": report_command},
                 }
             else:
@@ -616,7 +618,7 @@ class RunManager:
         }
 
     def _validate_run_input(self, nums: list[str], theme: str) -> None:
-        self.sporttery_service.build_fetch_odds_command(nums, None)
+        self.sporttery_service.validate_nums(nums)
         if len(nums) > self.max_run_matches:
             raise ValueError(f"nums may include at most {self.max_run_matches} match numbers")
         if theme not in ALLOWED_THEMES:

@@ -30,16 +30,6 @@ def build_setup_guide(settings: Any | None = None) -> dict[str, Any]:
             }
         )
 
-    if not Path(active_settings.skill_path).expanduser().exists():
-        missing.append(
-            {
-                "id": "skill_path",
-                "path": str(active_settings.skill_path),
-                "fatal": False,
-                "summary": "Skill path is missing. demo fallback still works; real mode needs the skill scripts.",
-            }
-        )
-
     fatal_missing = any(item["fatal"] for item in missing)
     status = "not_ready" if fatal_missing else "degraded" if missing else "ready"
 
@@ -50,13 +40,13 @@ def build_setup_guide(settings: Any | None = None) -> dict[str, Any]:
             "Run scripts/doctor.sh to inspect local readiness.",
             "Start the app with scripts/start.sh.",
             "Open /api/system/doctor or the setup guide panel to verify runtime state.",
-            "Missing WC_SKILL_PATH is not fatal: demo fallback works, but real mode requires fetch_sporttery.py and gen_multi_market_report.py under the skill scripts directory.",
+            "External skill/odds fetching is disabled (no data authorization on record); supply your own data via the import panel or POST /api/odds/import.",
         ],
         "config": {
             "app_name": active_settings.app_name,
             "data_path": str(active_settings.data_path),
             "runs_path": str(active_settings.runs_path),
-            "skill_path": str(active_settings.skill_path),
+            "external_skill": "disabled",
             "max_run_matches": active_settings.max_run_matches,
             "max_concurrent_runs": active_settings.max_concurrent_runs,
             "default_command_timeout": active_settings.default_command_timeout,

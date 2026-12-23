@@ -1,9 +1,15 @@
+"""Sporttery odds fetching — disabled pending data-rights authorization.
+
+No scraping is performed and no out-of-repo script is executed. Public
+reachability of a data source is not a commercial/redistribution license
+(see docs/DATA_RIGHTS.md). Users supply their own data through
+POST /api/odds/import instead. Re-enabling fetching requires a recorded
+authorization for the specific source and use, not a config flag flip.
+"""
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
-from subprocess import TimeoutExpired
 
 from app.skill_bridge import SkillBridge
 
@@ -13,55 +19,34 @@ SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)(api[_-]?key|token|secret|password)=\S+"),
 )
 
+FETCH_DISABLED_CODE = "external_fetch_disabled"
+FETCH_DISABLED_MESSAGE = (
+    "odds fetching is disabled: no data-source authorization on record "
+    "(see docs/DATA_RIGHTS.md). Import user-supplied data via POST /api/odds/import."
+)
+
 
 class SportteryService:
     def __init__(self, bridge: SkillBridge | None = None):
+        # Bridge retained for call-site compatibility; never executed.
         self.bridge = bridge or SkillBridge()
 
     def parse_nums(self, raw: str) -> list[str]:
         return [part for part in re.split(r"[\s,]+", raw.strip()) if part]
 
+    def validate_nums(self, nums: list[str]) -> None:
+        self._validate_nums(nums)
+
     def build_fetch_odds_command(self, nums: list[str], out: Path | None = None) -> list[str]:
         self._validate_nums(nums)
-        command = [
-            "python3",
-            str(self.bridge.script_path("fetch_sporttery.py")),
-            "odds",
-            "--nums",
-            *nums,
-        ]
-        if out is not None:
-            command.extend(["--out", str(out)])
-        return command
+        raise ValueError(FETCH_DISABLED_MESSAGE)
 
     def fetch_odds(self, nums: list[str], out: Path | None = None, timeout: int = 30) -> dict:
         try:
-            command = self.build_fetch_odds_command(nums, out)
+            self._validate_nums(nums)
         except ValueError as exc:
             return self._failed("validation_error", str(exc))
-
-        if not self.bridge.has_script("fetch_sporttery.py"):
-            return self._failed("script_unavailable", "fetch_sporttery.py is not available")
-
-        try:
-            completed = subprocess.run(
-                command,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-            )
-        except TimeoutExpired:
-            return self._failed("timeout", f"fetch_sporttery.py timed out after {timeout}s")
-        except OSError as exc:
-            return self._failed("execution_error", str(exc))
-
-        return {
-            "ok": completed.returncode == 0,
-            "returncode": completed.returncode,
-            "command": command,
-            "stdout": scrub_output(completed.stdout),
-            "stderr": scrub_output(completed.stderr),
-        }
+        return self._failed(FETCH_DISABLED_CODE, FETCH_DISABLED_MESSAGE)
 
     @staticmethod
     def _validate_nums(nums: list[str]) -> None:

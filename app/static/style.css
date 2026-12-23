@@ -35,7 +35,8 @@ a {
 
 button,
 input,
-select {
+select,
+textarea {
   min-height: 44px;
   border-radius: 10px;
   font: inherit;
@@ -61,7 +62,8 @@ button:active {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   border: 1px solid var(--line);
   padding: 0 12px;
@@ -71,6 +73,7 @@ select {
 
 input:focus,
 select:focus,
+textarea:focus,
 button:focus-visible,
 a:focus-visible,
 summary:focus-visible {
@@ -1028,4 +1031,22 @@ body:has(.workbench-v2) {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+.odds-import-panel {
+  margin-top: 18px;
+}
+
+.odds-import-payload-label {
+  grid-column: 1 / -1;
+}
+
+.odds-import-payload-label textarea {
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  resize: vertical;
+}
+
+.odds-import-result {
+  margin-top: 12px;
 }

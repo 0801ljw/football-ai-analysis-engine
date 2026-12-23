@@ -35,14 +35,13 @@ def test_runtime_doctor_reports_ready_when_required_paths_are_present(tmp_path):
         "runs_directory",
         "settings",
         "exposure_security",
-        "skill_path",
-        "skill_scripts",
+        "external_skill",
         "shell_scripts",
         "runs_parent_writable",
     }
 
 
-def test_runtime_doctor_degrades_when_skill_path_is_missing(tmp_path):
+def test_runtime_doctor_external_skill_disabled_by_design(tmp_path):
     result = runtime_doctor.run_doctor(
         settings=_settings(tmp_path, tmp_path / "missing-skill"),
         project_root=Path.cwd(),
@@ -50,9 +49,9 @@ def test_runtime_doctor_degrades_when_skill_path_is_missing(tmp_path):
     )
 
     assert result["ok"] is True
-    assert result["status"] == "degraded"
-    assert _check(result, "skill_path")["status"] == "warn"
-    assert "demo fallback" in _check(result, "skill_path")["summary"]
+    assert result["status"] == "ready"
+    assert _check(result, "external_skill")["status"] == "pass"
+    assert _check(result, "external_skill")["detail"]["disabled"] is True
 
 
 def test_runtime_doctor_not_ready_when_required_project_file_is_missing(tmp_path):
@@ -124,8 +123,8 @@ def test_runtime_doctor_adds_desktop_runtime_check(tmp_path):
     check = _check(result, "desktop_runtime")
     assert check["status"] == "pass"
     assert check["detail"]["desktop_mode"] is True
-    assert result["status"] == "degraded"
-    assert _check(result, "skill_path")["status"] == "warn"
+    assert result["status"] == "ready"
+    assert _check(result, "external_skill")["status"] == "pass"
 
 
 def _check(result, check_id):

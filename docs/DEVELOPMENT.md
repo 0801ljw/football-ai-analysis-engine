@@ -99,7 +99,7 @@ scripts/start.sh
 
 `scripts/doctor.sh` 会优先使用 `.venv/bin/python`，不存在时使用 `python3`，然后执行 `python -m app.runtime_doctor`。输出为格式化 JSON；`ok=true` 时退出码为 0，`ok=false` 时退出码为 1。
 
-缺少 `WC_SKILL_PATH` 对应 skill 不影响 demo fallback，但真实抓取/报告模式需要 skill scripts。
+外部 skill 与赔率抓取已停用（无数据授权记录，见 `docs/DATA_RIGHTS.md`）；`WC_SKILL_PATH` 已废弃且被忽略。真实数据通过用户导入（`POST /api/odds/import`）提供，报告由仓内渲染器生成。
 
 运行中的服务也提供同一份诊断和首次启动指南：
 
@@ -108,9 +108,9 @@ curl http://127.0.0.1:8787/api/system/doctor
 curl http://127.0.0.1:8787/api/system/setup-guide
 ```
 
-体检覆盖 Python 版本、项目关键文件、`runs/` 目标路径、配置值、Hermes skill 路径、skill 脚本、启动/冒烟脚本可执行权限，以及 runs 父目录写权限。任一 `fail` 为 `not_ready`；只有 `warn` 且无 `fail` 为 `degraded`；全部通过为 `ready`。Hermes skill 路径缺失只会返回 `warn` 并进入 `degraded`，因为 demo fallback 仍可运行；项目文件或启动脚本缺失才是 `not_ready`。
+体检覆盖 Python 版本、项目关键文件、`runs/` 目标路径、配置值、外部 skill 停用状态、启动/冒烟脚本可执行权限，以及 runs 父目录写权限。任一 `fail` 为 `not_ready`；只有 `warn` 且无 `fail` 为 `degraded`；全部通过为 `ready`。外部 skill 停用是设计状态（pass），不降级。
 
-`GET /api/system/setup-guide` 返回 `status`、`steps`、`config`、`missing` 和 `commands`，用于首次启动面板和外部用户排查。`WC_SKILL_PATH` 缺失不是致命错误；demo fallback 仍可运行，真实模式才需要 skill 下的脚本。
+`GET /api/system/setup-guide` 返回 `status`、`steps`、`config`、`missing` 和 `commands`，用于首次启动面板和外部用户排查。
 
 ## 多用户账号系统
 
@@ -173,7 +173,9 @@ docker run --rm -p 8787:8787 --env-file .env worldcup-ai-content-engine
 
 `app/compliance.py` 会执行合规扫描并返回 `failed` 状态；调用方不应抛未处理异常。
 
-## Phase 2 skill bridge
+## Phase 2 skill bridge（已停用，历史记录）
+
+> 2026-12-23 起仓外 Hermes skill 调用路径已砍：不探测、不执行；抓取接口返回 410，报告改仓内渲染，数据改用户导入。以下为历史设计记录，不再是当前行为。
 
 `app/skill_bridge.py` 只读检查 Hermes skill 路径和稳定脚本，不导入 skill 内部模块，不修改 `~/.hermes` 源码：
 
@@ -346,4 +348,4 @@ Phase 10 增加外部用户可安装、可诊断、可运行的最小 operabilit
 - 无 `fail` 但有 `warn` => `degraded`，`ok=true`
 - 全部 `pass` => `ready`，`ok=true`
 
-缺少 Hermes skill 或 skill 脚本是 `warn`，不会阻止 demo fallback。合规边界不变：只输出概率推演、数据观察、娱乐研究和风险提示。
+外部 skill 停用为设计状态。合规边界不变：只输出概率推演、数据观察、娱乐研究和风险提示。

@@ -66,6 +66,9 @@ const consumerRunResult = document.querySelector("#consumer-run-result");
 const consumerNumsInput = document.querySelector("#consumer-nums");
 const consumerSelectedNums = document.querySelector("#consumer-selected-nums");
 const demoRunButton = document.querySelector("#demo-run-button");
+const oddsImportForm = document.querySelector("#odds-import-form");
+const oddsImportResult = document.querySelector("#odds-import-result");
+const oddsImportSampleButton = document.querySelector("#odds-import-sample-button");
 const summaryDataSource = document.querySelector("#summary-data-source");
 const summaryRecentReports = document.querySelector("#summary-recent-reports");
 const summaryCurrentTask = document.querySelector("#summary-current-task");
@@ -851,14 +854,9 @@ if (consumerDiscoverForm && consumerDiscoverResult) {
     event.preventDefault();
     const data = new FormData(consumerDiscoverForm);
     const timeoutValue = Number(data.get("timeout") || 60);
-    consumerDiscoverResult.textContent = "正在检查公开数据可用性...";
-    updateCurrentTaskSummary("running_fetch", "正在检查可用场次");
+    consumerDiscoverResult.textContent = "自动抓取已停用（无数据授权记录）。请使用体验模式，或在下方「导入赛事数据」中导入自备数据。";
+    updateCurrentTaskSummary("idle", "抓取已停用，请导入自备数据");
     setOnboardingStep("choose");
-    const payload = await postJson("/api/odds/discover", {
-      nums: data.get("nums"),
-      timeout: Number.isFinite(timeoutValue) ? timeoutValue : 60,
-    });
-    renderConsumerDiscover(payload);
   });
 
   consumerDiscoverResult.addEventListener("change", (event) => {
@@ -956,7 +954,7 @@ if (oddsForm && oddsOutput) {
   oddsForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(oddsForm);
-    oddsOutput.textContent = "生成中...";
+    oddsOutput.textContent = "读取停用说明...";
 
     const payload = await postJson("/api/odds/fetch", {
       nums: data.get("nums"),
@@ -1058,15 +1056,10 @@ if (discoverForm && discoverResult) {
     event.preventDefault();
     const data = new FormData(discoverForm);
     const timeoutValue = Number(data.get("timeout") || 60);
-    discoverResult.textContent = "检查中...";
+    discoverResult.textContent = "自动抓取已停用（无数据授权记录），接口返回 410。请改用数据导入入口。";
     if (useSelectedNumsButton) {
       useSelectedNumsButton.disabled = true;
     }
-    const payload = await postJson("/api/odds/discover", {
-      nums: data.get("nums"),
-      timeout: Number.isFinite(timeoutValue) ? timeoutValue : 60,
-    });
-    renderDiscoverResult(payload);
   });
 }
 
@@ -1127,4 +1120,88 @@ if (isDesktopMode) {
 } else if (desktopDataPanel) {
   desktopDataPanel.hidden = true;
 }
+const ODDS_IMPORT_SAMPLE = {
+  matches: {
+    "001": { "主队": "示例主队", "客队": "示例客队", "胜平负": { "胜": 2.0, "平": 3.2, "负": 3.6 } },
+  },
+};
+
+if (oddsImportSampleButton && oddsImportForm) {
+  oddsImportSampleButton.addEventListener("click", () => {
+    const textArea = oddsImportForm.querySelector('textarea[name="payload_text"]');
+    if (textArea) {
+      textArea.value = JSON.stringify(ODDS_IMPORT_SAMPLE, null, 2);
+    }
+    const declaration = oddsImportForm.querySelector('input[name="source_declaration"]');
+    if (declaration && !declaration.value) {
+      declaration.value = "合成样例数据（非真实赛事数据）";
+    }
+    if (oddsImportResult) {
+      oddsImportResult.textContent = "已填入合成样例，确认来源声明后点击导入。";
+    }
+  });
+}
+
+function renderOddsImportResult(payload) {
+  if (!oddsImportResult) {
+    return;
+  }
+  if (payload.http_error) {
+    const detail = typeof payload.detail === "string" ? payload.detail : JSON.stringify(payload.detail || payload);
+    oddsImportResult.textContent = `导入失败（${payload.status_code}）：${detail}`;
+    return;
+  }
+  const health = payload.health || {};
+  const validNums = Array.isArray(health.valid_nums) ? health.valid_nums.join("、") : "";
+  oddsImportResult.innerHTML = `
+    <p><strong>导入成功</strong> · ${escapeHtml(payload.import_id || "")}</p>
+    <p>${escapeHtml(health.summary || "")}${validNums ? ` · 有效编号：${escapeHtml(validNums)}` : ""}</p>
+    <p>来源声明（仅留痕）：${escapeHtml(payload.source_declaration || "")}</p>
+    <p>报告文件：${escapeHtml(payload.report_file || "")}（保存在本机导入目录）</p>
+  `;
+}
+
+if (oddsImportForm && oddsImportResult) {
+  oddsImportForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = new FormData(oddsImportForm);
+    const sourceDeclaration = String(data.get("source_declaration") || "").trim();
+    if (!sourceDeclaration) {
+      oddsImportResult.textContent = "请先填写来源声明。";
+      return;
+    }
+    let rawText = String(data.get("payload_text") || "").trim();
+    const file = data.get("payload_file");
+    if (file && file.size > 0) {
+      if (file.size > 1000000) {
+        oddsImportResult.textContent = "文件超过 1MB 上限，未导入。";
+        return;
+      }
+      rawText = await file.text();
+    }
+    if (!rawText) {
+      oddsImportResult.textContent = "请选择 JSON 文件或粘贴 JSON 内容。";
+      return;
+    }
+    if (new Blob([rawText]).size > 1000000) {
+      oddsImportResult.textContent = "导入内容超过 1MB 上限，未导入。";
+      return;
+    }
+    let payload;
+    try {
+      payload = JSON.parse(rawText);
+    } catch (_error) {
+      oddsImportResult.textContent = "JSON 解析失败，请检查格式后重试。";
+      return;
+    }
+    oddsImportResult.textContent = "导入中...";
+    const result = await postJson("/api/odds/import", {
+      payload,
+      source_declaration: sourceDeclaration,
+      title: String(data.get("title") || ""),
+    });
+    renderOddsImportResult(result);
+  });
+}
+
 refreshRuns();

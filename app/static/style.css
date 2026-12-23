@@ -1050,3 +1050,114 @@ body:has(.workbench-v2) {
 .odds-import-result {
   margin-top: 12px;
 }
+
+/* ===== v3 dark unified theme + IA polish (2026-12-23) =====
+   Override layer only: no external resources, CSP style-src 'self' kept.
+   Sections: nav / status / starter / workbench / import / advanced. */
+:root { color-scheme: dark; }
+body:has(.workbench-v2) {
+  --pm-bg: #0a141d;
+  --pm-panel: #101e2a;
+  --pm-panel-2: #0d1924;
+  --pm-cream: #101e2a;
+  --pm-ink: #e9f2f3;
+  --pm-muted: #97abb3;
+  --pm-line: rgba(148, 196, 205, 0.16);
+  --pm-soft: rgba(20, 184, 166, 0.12);
+  --pm-teal: #0e9f8f;
+  --pm-teal-dark: #0b7a6e;
+  --pm-accent: #2dd4bf;
+  --pm-amber: #f5b04c;
+  --pm-rose: #fb7185;
+  background:
+    radial-gradient(1100px 480px at 85% -120px, rgba(20, 184, 166, 0.16), transparent 60%),
+    radial-gradient(900px 420px at -10% 0, rgba(37, 99, 235, 0.14), transparent 55%),
+    linear-gradient(180deg, #0c1824 0, var(--pm-bg) 320px);
+  color: var(--pm-ink);
+}
+.workbench-v2 { --pm-bg:#0a141d; --pm-panel:#101e2a; --pm-ink:#e9f2f3; --pm-muted:#97abb3; --pm-line:rgba(148,196,205,.16); --pm-soft:rgba(20,184,166,.12); padding: 18px 16px 40px; }
+.workbench-v2 h1, .workbench-v2 h2 { letter-spacing: .01em; }
+.workbench-v2 .eyebrow { color: var(--pm-accent); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }
+.workbench-v2 p, .workbench-v2 .advanced-copy, .workbench-v2 .recent-helper, .workbench-v2 .consumer-note, .workbench-v2 .muted { color: var(--pm-muted); }
+.workbench-v2 label { color: var(--pm-muted); }
+.workbench-v2 input, .workbench-v2 select, .workbench-v2 textarea {
+  background: #0a1620; color: var(--pm-ink); border: 1px solid var(--pm-line); border-radius: 12px;
+}
+.workbench-v2 input::placeholder, .workbench-v2 textarea::placeholder { color: #5f7680; }
+.workbench-v2 input:focus, .workbench-v2 select:focus, .workbench-v2 textarea:focus {
+  outline: 2px solid rgba(45, 212, 191, .55); outline-offset: 1px; border-color: rgba(45,212,191,.5);
+}
+.workbench-v2 .primary-button { background: linear-gradient(135deg, #0e9f8f, #0b7a6e); color: #fff; border-radius: 12px; box-shadow: 0 8px 22px rgba(14,159,143,.28); }
+.workbench-v2 .primary-button:hover { filter: brightness(1.08); }
+.workbench-v2 .secondary-button { background: rgba(148,196,205,.08); color: var(--pm-accent); border: 1px solid var(--pm-line); border-radius: 12px; }
+.workbench-v2 .secondary-button:hover { background: rgba(45,212,191,.14); }
+.workbench-v2 .danger-button { background: #9f2d3f; color: #fff; }
+
+/* nav */
+.pitchmind-nav { background: rgba(13, 28, 40, .92); border: 1px solid var(--pm-line); backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.brand-mark { background: linear-gradient(135deg, #14b8a6, #0e7490); box-shadow: 0 6px 16px rgba(20,184,166,.35); }
+
+/* status strip */
+.status-summary-card { background: var(--pm-panel); border: 1px solid var(--pm-line); color: var(--pm-ink); }
+.status-summary-card strong { color: var(--pm-ink); }
+.status-icon { color: var(--pm-accent); }
+
+/* starter / stepper */
+.starter-panel, .compact-starter-panel { background: linear-gradient(135deg, rgba(20,184,166,.10), rgba(37,99,235,.06)), var(--pm-panel); border: 1px solid var(--pm-line); border-radius: 20px; }
+.stepper-step { background: rgba(148,196,205,.07); border: 1px solid var(--pm-line); color: var(--pm-muted); }
+.stepper-step.is-active, .stepper-step.is-complete { background: rgba(45,212,191,.16); border-color: rgba(45,212,191,.45); color: #b9f4ea; }
+
+/* workbench + import + advanced panels: one visual system */
+.report-builder-card, .recent-reports-card, .odds-import-panel, .workbench-v2 .panel {
+  background: var(--pm-panel); border: 1px solid var(--pm-line); border-radius: 20px; color: var(--pm-ink);
+  box-shadow: 0 14px 34px rgba(0,0,0,.28);
+}
+.report-builder-card { border-top: 3px solid var(--pm-accent); }
+.recent-reports-card { border-top: 3px solid #3b82f6; }
+.odds-import-panel { border-top: 3px solid var(--pm-amber); margin-top: 14px; }
+.odds-import-panel .eyebrow { color: var(--pm-amber); }
+.consumer-result, .consumer-run-result, .consumer-selected-nums, .odds-import-result,
+.queue-stats, .failure-dashboard, .discover-result, .run-result, .history-filter, .empty-reports {
+  background: var(--pm-panel-2); border: 1px solid var(--pm-line); color: var(--pm-muted); border-radius: 14px;
+}
+.mode-card, .real-mode-copy { background: rgba(45,212,191,.08); border: 1px solid var(--pm-line); color: var(--pm-ink); }
+.mode-choice legend, .compact-mode-choice legend { color: var(--pm-muted); }
+.match-row, .run-row { background: var(--pm-panel-2); border: 1px solid var(--pm-line); color: var(--pm-ink); }
+.workbench-v2 pre { background: #071018; border: 1px solid var(--pm-line); color: #a7e8dc; }
+.advanced-tools { background: rgba(13,28,40,.92); border: 1px solid var(--pm-line); border-radius: 20px; }
+.advanced-tools > summary { color: var(--pm-ink); cursor: pointer; }
+.auth-status { color: var(--pm-muted); }
+.quality-pill { border: 1px solid var(--pm-line); }
+
+/* probability bars (import result + report preview) */
+.prob-bars { display: grid; gap: 6px; margin: 8px 0; }
+.prob-row { display: grid; grid-template-columns: 3.2em 1fr 4.2em; align-items: center; gap: 10px; font-size: 13px; color: var(--pm-ink); }
+.prob-track { height: 10px; border-radius: 999px; background: rgba(148,196,205,.14); overflow: hidden; }
+.prob-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0e9f8f, #2dd4bf); }
+.prob-row.is-draw .prob-fill { background: linear-gradient(90deg, #64748b, #94a3b8); }
+.prob-row.is-away .prob-fill { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+.prob-note { font-size: 12px; color: var(--pm-muted); }
+
+/* footer note */
+.workbench-footer { margin-top: 18px; text-align: center; font-size: 12px; color: #5f7680; }
+
+/* mobile */
+@media (max-width: 720px) {
+  .workbench-v2 { padding: 10px 10px 28px; }
+  .pitchmind-nav { flex-wrap: wrap; row-gap: 6px; padding: 10px 12px; }
+  .pitchmind-brand { flex: 1 1 auto; }
+  .pitchmind-links { order: 3; width: 100%; }
+  .pitchmind-links a { flex: 1; text-align: center; background: rgba(255,255,255,.06); }
+  .advanced-nav-link { font-size: 13px; padding: 8px 10px; }
+  .status-strip { grid-template-columns: 1fr; }
+  .compact-status-strip .status-summary-card { min-height: 52px; }
+  .onboarding-stepper { grid-template-columns: 1fr; }
+  .workbench-grid, .compact-workbench-grid, .workspace { grid-template-columns: 1fr !important; }
+  .report-run-form { grid-template-columns: 1fr !important; }
+  .compact-filter, .grid-form { grid-template-columns: 1fr 1fr !important; }
+  .odds-import-panel .grid-form { grid-template-columns: 1fr !important; }
+  .odds-import-payload-label { grid-column: 1 / -1; }
+  .section-heading { flex-wrap: wrap; gap: 8px; }
+  .prob-row { grid-template-columns: 2.8em 1fr 3.8em; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

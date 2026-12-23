@@ -120,11 +120,19 @@ def _probability_summary(match: dict) -> str:
     market = match_probabilities(match)["markets"].get("1x2")
     if not market:
         return "—"
-    parts = " / ".join(
-        f"{html.escape(label)} {outcome['probability']:.1%}"
-        for label, outcome in market["outcomes"].items()
+    rows = []
+    for label, outcome in market["outcomes"].items():
+        pct = max(0.0, min(100.0, outcome["probability"] * 100))
+        cls = " is-draw" if label == "平" else (" is-away" if label == "负" else "")
+        rows.append(
+            f'<div class="prob-row{cls}"><span>{html.escape(label)}</span>'
+            f'<span class="prob-track"><span class="prob-fill" style="display:block;width:{pct:.1f}%"></span></span>'
+            f"<span>{outcome['probability']:.1%}</span></div>"
+        )
+    return (
+        '<div class="prob-bars">' + "".join(rows) + "</div>"
+        '<span class="prob-note">去水市场隐含概率，非独立模型</span>'
     )
-    return f"{parts}<br>（去水市场隐含概率，非独立模型）"
 
 
 def _market_summary(match: dict) -> str:
@@ -177,9 +185,16 @@ def render_odds_report(
         "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">"
         f"<title>{html.escape(title)}</title>"
-        "<style>body{font-family:system-ui,sans-serif;margin:2rem;line-height:1.6}"
-        "table{border-collapse:collapse}td,th{border:1px solid #999;padding:.4rem .6rem;text-align:left}"
-        "pre{white-space:pre-wrap}</style></head>"
+        "<style>body{font-family:system-ui,-apple-system,'PingFang SC',sans-serif;margin:2rem auto;max-width:1100px;padding:0 1rem;line-height:1.6;background:#0a141d;color:#e9f2f3}"
+        "h1{font-size:1.6rem}p{color:#97abb3}table{border-collapse:collapse;width:100%;background:#101e2a}"
+        "td,th{border:1px solid rgba(148,196,205,.18);padding:.55rem .7rem;text-align:left;vertical-align:top}"
+        "th{color:#2dd4bf}pre{white-space:pre-wrap;background:#071018;padding:1rem;border-radius:12px}"
+        ".prob-bars{display:grid;gap:6px;min-width:210px}.prob-row{display:grid;grid-template-columns:2.6em 1fr 4em;gap:8px;align-items:center;font-size:13px}"
+        ".prob-track{height:10px;border-radius:999px;background:rgba(148,196,205,.16);overflow:hidden}"
+        ".prob-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#0e9f8f,#2dd4bf)}"
+        ".prob-row.is-draw .prob-fill{background:linear-gradient(90deg,#64748b,#94a3b8)}"
+        ".prob-row.is-away .prob-fill{background:linear-gradient(90deg,#2563eb,#60a5fa)}"
+        ".prob-note{font-size:12px;color:#97abb3}@media(max-width:720px){body{margin:1rem auto}table{font-size:13px}}</style></head>"
         f"<body data-theme=\"{html.escape(theme)}\">"
         f"<h1>{html.escape(title)}</h1>"
         + (f"<p>{html.escape(source_note)}</p>" if source_note else "")

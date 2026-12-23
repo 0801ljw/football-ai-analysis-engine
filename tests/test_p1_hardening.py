@@ -90,3 +90,19 @@ def test_real_run_fails_closed_with_fetch_disabled(tmp_path):
     step = result["log"]["steps"]["fetch_odds"]
     assert step["error"]["code"] == "external_fetch_disabled"
     assert classify_run_failure(result["log"]) == "external_fetch_disabled"
+
+
+def test_v3_dark_theme_and_probability_bars():
+    css = Path("app/static/style.css").read_text(encoding="utf-8")
+    assert "v3 dark unified theme" in css
+    assert ".prob-fill" in css and "@media (max-width: 720px)" in css
+    assert "http://" not in css and "https://" not in css
+    html_text = Path("app/templates/index.html").read_text(encoding="utf-8")
+    assert 'href="#odds-import-panel">导入数据</a>' in html_text
+    from app.import_service import render_odds_report
+    report = render_odds_report(
+        {"matches": {"001": {"主队": "A", "客队": "B", "胜平负": {"胜": 2.0, "平": 3.2, "负": 3.6}}}},
+        {"valid_nums": ["001"]}, title="t",
+    )
+    assert 'class="prob-bars"' in report and "prob-fill" in report
+    assert "去水市场隐含概率" in report

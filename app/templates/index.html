@@ -18,6 +18,7 @@
         </a>
         <nav class="pitchmind-links" aria-label="主导航">
           <a href="#start">开始</a>
+          <a href="#odds-import-panel">导入数据</a>
           <a href="#recent-reports">历史报告</a>
         </nav>
         <a class="advanced-nav-link" href="#advanced-tools">设置与高级工具</a>
@@ -137,7 +138,7 @@
       <section class="panel odds-import-panel" id="odds-import-panel" aria-labelledby="odds-import-title">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">自备数据</p>
+            <p class="eyebrow">自备数据 · 真实数据入口</p>
             <h2 id="odds-import-title">导入赛事数据生成报告</h2>
           </div>
           <button type="button" id="odds-import-sample-button" class="secondary-button">填入合成样例</button>
@@ -374,6 +375,7 @@
           <pre id="api-output">等待生成...</pre>
         </section>
       </details>
+      <footer class="workbench-footer">PitchMind 本地优先 · 数据不出本机 · 概率为去水市场隐含概率，非独立模型，不构成投注建议</footer>
     </main>
     <script src="{{ url_for('static', path='app.js') }}"></script>
   </body>

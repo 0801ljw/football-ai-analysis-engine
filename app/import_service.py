@@ -220,6 +220,7 @@ def render_odds_report(
     )
     return (
         "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">"
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">"
         f"<title>{html.escape(title)}</title>"
         "<style>body{font-family:system-ui,-apple-system,'PingFang SC',sans-serif;margin:2rem auto;max-width:1100px;padding:0 1rem;line-height:1.6;background:#0a141d;color:#e9f2f3}"
@@ -231,13 +232,14 @@ def render_odds_report(
         ".prob-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#0e9f8f,#2dd4bf)}"
         ".prob-row.is-draw .prob-fill{background:linear-gradient(90deg,#64748b,#94a3b8)}"
         ".prob-row.is-away .prob-fill{background:linear-gradient(90deg,#2563eb,#60a5fa)}"
-        ".prob-note{font-size:12px;color:#97abb3}@media(max-width:720px){body{margin:1rem auto}table{font-size:13px}}</style></head>"
+        ".prob-note{font-size:12px;color:#97abb3}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}"
+        "@media(max-width:720px){body{margin:1rem auto;padding:0 .75rem}h1{font-size:1.3rem}table{font-size:13px;min-width:560px}td,th{padding:.45rem .5rem}.prob-bars{min-width:170px}}</style></head>"
         f"<body data-theme=\"{html.escape(theme)}\">"
         f"<h1>{html.escape(title)}</h1>"
         + (f"<p>{html.escape(source_note)}</p>" if source_note else "")
         + (f"<p>{html.escape(generated_note)}</p>" if generated_note else "")
-        + "<table><thead><tr><th>编号</th><th>主队</th><th>客队</th><th>市场数据（用户提供）</th><th>胜平负概率</th></tr></thead>"
-        f"<tbody>{''.join(rows)}</tbody></table>"
+        + "<div class=\"table-wrap\"><table><thead><tr><th>编号</th><th>主队</th><th>客队</th><th>市场数据（用户提供）</th><th>胜平负概率</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></div>"
         f"{intel_block}"
         "<p>本报告由用户自备数据在本地生成，仅供研究学习，不构成投注建议或收益承诺。</p>"
         "</body></html>"

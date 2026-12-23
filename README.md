@@ -44,33 +44,9 @@ The Beta is unsigned. Your operating system may show a security warning during i
 | Local-first privacy | Keep configuration, tokens, local databases, and generated run files on your own machine. |
 | Safety boundaries | Make unsigned-Beta status and research-only usage clear in the product workflow. |
 
-## Verified historical results
+## Historical evaluation note
 
-The figures below are reconstructed from 102 raw ledger entries, filtered to 86 clean pre-match samples. 1X2 accuracy uses the clean set. Exact-score Top 3 coverage is rebuilt from historical `lh`/`la` values with the current `score_matrix` scoring method. These are model-evaluation evidence, not a promise of future performance.
-
-![PitchMind verified historical performance dashboard](docs/assets/pitchmind-performance.svg)
-
-| Evaluation set | Result |
-| --- | ---: |
-| Raw ledger entries | 102 matches |
-| Clean pre-match samples | 86 matches |
-| 1X2 direction accuracy | **64/86 (74.4%)** |
-| Exact-score Top 3 coverage | **33/86 (38.4%)** |
-
-Selected exact-score hits from reports saved before kickoff:
-
-| Match | Pre-match model scores | Final score | Match |
-| --- | --- | ---: | --- |
-| Argentina vs Austria | **2-0** / 1-0 / 3-0 | **2-0** | Top 1 |
-| France vs Iraq | **3-0** / 2-0 / 4-0 | **3-0** | Top 1 |
-| Brazil vs Haiti | **3-0** / 4-0 / 5-0 | **3-0** | Top 1 |
-| France vs Sweden | **3-0** / 4-0 / 2-0 | **3-0** | Top 1 |
-| United States vs Bosnia and Herzegovina | **2-0** / 3-0 / 2-1 | **2-0** | Top 1 |
-| Portugal vs Croatia | **2-1** / 1-1 / 3-1 | **2-1** | Top 1 |
-| Spain vs Austria | 2-0 / **3-0** / 1-0 | **3-0** | Top 3 |
-| Switzerland vs Algeria | 1-1 / 2-1 / **2-0** | **2-0** | Top 3 |
-
-These are selected successful examples. The aggregate rates above include both hits and misses and are the relevant baseline for evaluating the engine.
+Historical evaluation figures previously shown here were project-reported statistics; the raw ledger is not published with this repository and the figures have not been independently verified. They are not used as an effectiveness claim. Sample selection, leakage controls, and market-baseline comparison must be published before any accuracy figure is presented again.
 
 ## Release quality evidence
 
@@ -108,6 +84,10 @@ Developer entry points:
 - [Desktop Beta install notes](desktop/INSTALL_BETA.md)
 - [Release checklist](RELEASE_CHECKLIST.md)
 - [Desktop source README](desktop/README.md)
+
+## License
+
+PitchMind is proprietary software; all rights reserved. See [LICENSE](LICENSE). Third-party data remains subject to its owners' terms.
 
 ## Legal and compliance reminder
 

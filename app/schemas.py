@@ -107,3 +107,9 @@ class Report(BaseModel):
     content_copy: ContentCopy
     compliance_status: dict
     engine: EngineMeta
+
+
+class OddsImportRequest(BaseModel):
+    payload: dict
+    source_declaration: str = Field(min_length=1, max_length=500)
+    title: str = Field(default="", max_length=200)

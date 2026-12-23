@@ -7,7 +7,7 @@ from app.main import app
 from app.run_manager import RunManager
 
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-API-Token": "test-system-token"})
 
 ROOT = Path(__file__).resolve().parents[1]
 

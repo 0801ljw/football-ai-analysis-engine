@@ -4,7 +4,7 @@ from app.auth import AuthManager
 from app.main import app
 from app.run_manager import RunManager
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-API-Token": "test-system-token"})
 
 
 def test_admin_can_create_user_and_token_auth_controls_real_runs(monkeypatch, tmp_path):

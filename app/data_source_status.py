@@ -138,12 +138,13 @@ def _public_source_status(public_probe: dict[str, Any] | None) -> dict[str, Any]
 
 
 def _safe_key_status(key_status: dict[str, Any]) -> dict[str, Any]:
+    # P0-6: the_odds_api entry is disabled; never echo stored key material.
     return {
         "provider": "the_odds_api",
-        "configured": bool(key_status.get("configured")),
-        "masked": key_status.get("masked") if key_status.get("configured") else None,
-        "updated_at": key_status.get("updated_at") if key_status.get("configured") else None,
-        "storage": key_status.get("storage") or "local user configuration",
+        "configured": False,
+        "masked": None,
+        "updated_at": None,
+        "storage": "disabled",
     }
 
 

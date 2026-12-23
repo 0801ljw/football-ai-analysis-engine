@@ -3,9 +3,10 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "worldcup-ai-content-engine"
-version = "0.1.0"
-description = "Local MVP for a compliant World Cup AI simulation content engine."
+name = "pitchmind"
+dynamic = ["version"]
+description = "PitchMind — local-first football AI analysis engine."
+license = {text = "Proprietary"}
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.116,<1.0",
@@ -26,3 +27,6 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.dynamic]
+version = {attr = "app.version.__version__"}

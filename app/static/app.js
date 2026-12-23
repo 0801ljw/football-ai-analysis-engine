@@ -525,9 +525,7 @@ function renderDesktopKeyStatus(keyState) {
     desktopApiKeyStatus.textContent = "Key 状态未知。";
     return;
   }
-  desktopApiKeyStatus.textContent = keyState.configured
-    ? `已配置 ${keyState.provider}：${keyState.masked || "已遮罩"}（${keyState.storage || "local"}）`
-    : `未配置 ${keyState.provider || "the_odds_api"} API Key。`;
+  desktopApiKeyStatus.textContent = "the_odds_api 入口已停用，不收集 API Key；如曾保存可删除本机存量。";
 }
 
 function renderDesktopDataStatus(payload) {
@@ -935,7 +933,7 @@ if (form && output) {
 if (skillStatusButton && skillStatusOutput) {
   skillStatusButton.addEventListener("click", async () => {
     skillStatusOutput.textContent = "读取中...";
-    const response = await fetch("/api/skill/status");
+    const response = await fetch("/api/skill/status", { headers: authHeaders() });
     writeJson(skillStatusOutput, await response.json());
   });
 }

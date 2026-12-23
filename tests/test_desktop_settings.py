@@ -10,7 +10,7 @@ from app.desktop_settings import CONFIG_FILENAME, LocalJsonApiKeyStore
 from app.main import app
 
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-API-Token": "test-system-token"})
 RAW_KEY = "sk_test_desktop_secret_12345"
 
 
@@ -71,51 +71,25 @@ def test_desktop_api_keys_are_404_when_not_in_desktop_mode_even_for_malformed_pu
         assert RAW_KEY not in response.text
 
 
-def test_desktop_api_key_crud_never_returns_raw_key_and_persists(monkeypatch, tmp_path):
+def test_desktop_api_key_entry_disabled_and_delete_clears_stock(monkeypatch, tmp_path):
+    # P0-6: entry disabled (410, nothing collected); DELETE still clears stock.
     settings = _install_settings(monkeypatch, tmp_path)
-
-    missing = client.get("/api/desktop/settings/api-keys/the_odds_api")
-    assert missing.status_code == 200
-    missing_payload = missing.json()
-    _assert_safe_shape(missing_payload, configured=False)
-    assert missing_payload["masked"] is None
-    assert missing_payload["updated_at"] is None
-
-    put = client.put("/api/desktop/settings/api-keys/the_odds_api", json={"api_key": RAW_KEY})
-    assert put.status_code == 200
-    put_payload = put.json()
-    _assert_safe_shape(put_payload, configured=True)
-    assert put_payload["masked"] != RAW_KEY
-    assert put_payload["masked"].startswith("sk_t")
-    assert put_payload["masked"].endswith("2345")
-    assert put_payload["updated_at"]
-    assert RAW_KEY not in put.text
-
-    config_file = settings.config_path / "desktop_api_keys.json"
-    assert config_file.exists()
-    assert RAW_KEY in config_file.read_text(encoding="utf-8")
-    if os.name == "posix" and hasattr(config_file.stat(), "st_mode"):
-        assert config_file.stat().st_mode & 0o777 == 0o600
+    store = LocalJsonApiKeyStore(settings.config_path)
+    store.put("the_odds_api", RAW_KEY)
 
     get = client.get("/api/desktop/settings/api-keys/the_odds_api")
-    assert get.status_code == 200
-    get_payload = get.json()
-    _assert_safe_shape(get_payload, configured=True)
-    assert get_payload["masked"] == put_payload["masked"]
-    assert get_payload["updated_at"] == put_payload["updated_at"]
+    assert get.status_code == 410
     assert RAW_KEY not in get.text
+
+    put = client.put("/api/desktop/settings/api-keys/the_odds_api", json={"api_key": "sk_new_key_999"})
+    assert put.status_code == 410
+    assert "sk_new_key_999" not in put.text
+    assert store.get("the_odds_api")["configured"] is True  # unchanged stock
 
     delete = client.delete("/api/desktop/settings/api-keys/the_odds_api")
     assert delete.status_code == 200
-    delete_payload = delete.json()
-    _assert_safe_shape(delete_payload, configured=False)
-    assert delete_payload["masked"] is None
-    assert delete_payload["updated_at"] is None
-    assert RAW_KEY not in delete.text
-
-    after_delete = client.get("/api/desktop/settings/api-keys/the_odds_api")
-    assert after_delete.status_code == 200
-    _assert_safe_shape(after_delete.json(), configured=False)
+    _assert_safe_shape(delete.json(), configured=False)
+    assert store.get("the_odds_api")["configured"] is False
 
 
 def test_desktop_api_keys_reject_unknown_or_path_injection_provider(monkeypatch, tmp_path):
@@ -151,8 +125,7 @@ def test_corrupt_existing_api_key_file_blocks_put_delete_without_overwrite(monke
     config_file.write_text(original, encoding="utf-8")
 
     put = client.put("/api/desktop/settings/api-keys/the_odds_api", json={"api_key": RAW_KEY})
-    assert put.status_code == 503
-    assert put.json() == {"detail": "desktop api key settings are temporarily unavailable"}
+    assert put.status_code == 410  # P0-6 disabled before touching storage
     assert RAW_KEY not in put.text
     assert "sk_liv..._raw" not in put.text
     assert str(config_file) not in put.text

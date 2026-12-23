@@ -28,4 +28,4 @@ Desktop development commands are documented in [desktop/README.md](desktop/READM
 - Do not commit generated installers, local databases, secrets, or user run data.
 - Update user-facing documentation when behavior or platform support changes.
 
-By contributing, you confirm that you have the right to submit the work and that it does not contain private or third-party confidential information.
+By contributing, you confirm that you have the right to submit the work, that it does not contain private or third-party confidential information, and you grant the project owner a perpetual, worldwide, royalty-free right to use, modify, and distribute your contribution as part of PitchMind. PitchMind is proprietary software (see LICENSE); contributing does not grant you any license to the project.

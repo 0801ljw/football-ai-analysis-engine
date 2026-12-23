@@ -1,6 +1,6 @@
 # 足球赛事 AI 推演引擎
 
-Public product name: **足球赛事 AI 推演引擎**. Internal desktop/release owner name: **PitchMind**.
+Public product name: **PitchMind**（中文副标题：足球赛事 AI 推演引擎）. Legacy internal code name: `worldcup-ai-content-engine`（历史别名，非对外名）. Version single source: `app/version.py`，用 `scripts/check_version_consistency.py` 校验。
 
 本项目是一个本地 MVP Web App，用 FastAPI + Jinja2 封装足球赛事赛前推演内容生产流程。当前版本保留确定性 `source=demo` fallback，并在 Phase 9 增强结构化 `prediction.json`、数据质量评级和预测 artifact API。
 
@@ -124,12 +124,12 @@ curl http://127.0.0.1:8787/api/system/setup-guide
 - 用户存在后，真实 run 按用户 quota 限制；dry-run 仍会记录用量。
 - 普通用户只能列出、查看、重试、取消、导出自己的 run；admin 可查看全量 run。
 - Admin 接口需要 `role=admin`。
-- 若数据库还没有用户，则兼容旧的单机 bootstrap 模式；设置 `WC_API_TOKEN` 可继续用系统 token。
+- 无 anonymous admin：无用户时须设置 `WC_API_TOKEN` 系统 token 才能调用写/admin 接口并创建首个 admin；桌面回环模式（`WC_DESKTOP_MODE=1` 且绑定 loopback）为本地非 admin 用户。
 
 示例：
 
 ```bash
-# 首个用户可在空库 bootstrap 模式下创建为 admin；后续 admin 接口都要带 admin token。
+# 首个 admin 须带 WC_API_TOKEN 系统 token 创建；后续 admin 接口都要带 admin token。
 curl -X POST http://127.0.0.1:8787/api/admin/users \
   -H 'Content-Type: application/json' \
   -d '{"username":"admin","role":"admin","plan":"internal","run_quota":1000}'

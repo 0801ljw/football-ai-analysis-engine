@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+import secrets
 import tempfile
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -34,6 +35,8 @@ from app.schemas import (
     UserUpdateRequest,
 )
 from app.setup_guide import build_setup_guide
+from app.import_service import import_odds_payload
+from app.schemas import OddsImportRequest
 from app.skill_bridge import SkillBridge
 from app.sporttery_service import SportteryService
 
@@ -75,7 +78,17 @@ def _valid_desktop_provider(provider: str) -> str:
         raise HTTPException(status_code=422, detail="unsupported api key provider") from exc
 
 
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
 def current_user(x_api_token: str | None = Header(default=None)) -> dict:
+    """Authenticate every protected route; there is no anonymous admin (P0-1).
+
+    Order: per-user token (once any user exists) -> WC_API_TOKEN system token
+    -> desktop loopback local user (non-admin, desktop_mode only).
+    First admin must be created with the system token set, or directly via
+    AuthManager on the host; bootstrap over HTTP without a token is closed.
+    """
     auth = get_auth_manager()
     if auth.has_users():
         user = auth.authenticate(x_api_token)
@@ -83,10 +96,12 @@ def current_user(x_api_token: str | None = Header(default=None)) -> dict:
             raise HTTPException(status_code=401, detail="valid user X-API-Token required")
         return user
     if settings.api_token:
-        if x_api_token != settings.api_token:
+        if not x_api_token or not secrets.compare_digest(x_api_token, settings.api_token):
             raise HTTPException(status_code=401, detail="valid X-API-Token required")
         return {"user_id": "system", "username": "system", "role": "admin", "plan": settings.plan, "run_quota": settings.run_quota}
-    return {"user_id": "anonymous", "username": "anonymous", "role": "admin", "plan": settings.plan, "run_quota": settings.run_quota}
+    if settings.desktop_mode and settings.host in _LOOPBACK_HOSTS:
+        return {"user_id": "local-desktop", "username": "local-desktop", "role": "user", "plan": settings.plan, "run_quota": settings.run_quota}
+    raise HTTPException(status_code=401, detail="valid X-API-Token required; set WC_API_TOKEN or create a user")
 
 
 def require_admin_user(user: dict = Depends(current_user)) -> dict:
@@ -135,7 +150,7 @@ def get_usage_tracker() -> UsageTracker:
 
 
 def require_api_token(x_api_token: str | None = Header(default=None)) -> None:
-    if settings.api_token and x_api_token != settings.api_token:
+    if not settings.api_token or not x_api_token or not secrets.compare_digest(x_api_token, settings.api_token):
         raise HTTPException(status_code=401, detail="valid X-API-Token required")
 
 def get_adapter() -> WorldCupEngineAdapter:
@@ -195,7 +210,7 @@ def api_matches():
 
 
 @app.post("/api/generate")
-def api_generate(payload: GenerateRequest):
+def api_generate(payload: GenerateRequest, user: dict = Depends(current_user)):
     try:
         return get_adapter().generate_report(payload.match_id, payload.theme)
     except KeyError as exc:
@@ -203,40 +218,37 @@ def api_generate(payload: GenerateRequest):
 
 
 @app.get("/api/skill/status")
-def api_skill_status():
+def api_skill_status(user: dict = Depends(current_user)):
     return get_skill_bridge().describe()
 
 
 @app.get("/api/system/doctor")
-def api_system_doctor():
+def api_system_doctor(user: dict = Depends(current_user)):
     return build_runtime_report()
 
 
 @app.get("/api/system/setup-guide")
-def api_system_setup_guide():
+def api_system_setup_guide(user: dict = Depends(current_user)):
     return build_setup_guide(settings)
 
 
+_API_KEY_DISABLED_DETAIL = "the_odds_api key entry is disabled in this version; no key is collected. Delete any previously stored key and rotate it at the provider."
+
+
 @app.get("/api/desktop/settings/api-keys/{provider:path}", dependencies=[Depends(require_desktop_mode)])
-def api_desktop_get_api_key(provider: str):
-    valid_provider = _valid_desktop_provider(provider)
-    try:
-        return get_desktop_api_key_store().get(valid_provider)
-    except ApiKeyStoreUnavailable as exc:
-        raise HTTPException(status_code=503, detail="desktop api key settings are temporarily unavailable") from exc
+def api_desktop_get_api_key(provider: str, user: dict = Depends(current_user)):
+    _valid_desktop_provider(provider)
+    raise HTTPException(status_code=410, detail=_API_KEY_DISABLED_DETAIL)
 
 
 @app.put("/api/desktop/settings/api-keys/{provider:path}", dependencies=[Depends(require_desktop_mode)])
-def api_desktop_put_api_key(provider: str, payload: DesktopApiKeyUpdateRequest):
-    valid_provider = _valid_desktop_provider(provider)
-    try:
-        return get_desktop_api_key_store().put(valid_provider, payload.api_key)
-    except ApiKeyStoreUnavailable as exc:
-        raise HTTPException(status_code=503, detail="desktop api key settings are temporarily unavailable") from exc
+def api_desktop_put_api_key(provider: str, payload: DesktopApiKeyUpdateRequest, user: dict = Depends(current_user)):
+    _valid_desktop_provider(provider)
+    raise HTTPException(status_code=410, detail=_API_KEY_DISABLED_DETAIL)
 
 
 @app.delete("/api/desktop/settings/api-keys/{provider:path}", dependencies=[Depends(require_desktop_mode)])
-def api_desktop_delete_api_key(provider: str):
+def api_desktop_delete_api_key(provider: str, user: dict = Depends(current_user)):
     valid_provider = _valid_desktop_provider(provider)
     try:
         return get_desktop_api_key_store().delete(valid_provider)
@@ -244,19 +256,32 @@ def api_desktop_delete_api_key(provider: str):
         raise HTTPException(status_code=503, detail="desktop api key settings are temporarily unavailable") from exc
 
 
-@app.get("/api/desktop/data-status")
-def api_desktop_data_status():
-    require_desktop_mode()
+@app.post("/api/odds/import")
+def api_odds_import(payload: OddsImportRequest, user: dict = Depends(current_user)):
+    """P0-2 (b): user-supplied data import; no external skill or fetching."""
+    try:
+        return import_odds_payload(
+            payload.payload,
+            source_declaration=payload.source_declaration,
+            title=payload.title,
+            imports_root=settings.runs_path / "imports",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/desktop/data-status", dependencies=[Depends(require_desktop_mode)])
+def api_desktop_data_status(user: dict = Depends(current_user)):
     return build_desktop_data_status(
         settings=settings,
         bridge=get_skill_bridge(),
-        key_status=get_desktop_api_key_store().get("the_odds_api"),
+        key_status={"provider": "the_odds_api", "configured": False, "masked": None, "updated_at": None, "storage": "disabled"},
         public_probe=_public_probe_tracker.snapshot(),
     )
 
 
 @app.post("/api/odds/fetch")
-def api_odds_fetch(payload: OddsFetchRequest):
+def api_odds_fetch(payload: OddsFetchRequest, user: dict = Depends(current_user)):
     service = SportteryService(get_skill_bridge())
     nums = service.parse_nums(payload.nums) if isinstance(payload.nums, str) else payload.nums
     out_path = Path(payload.out_path) if payload.out_path else None
@@ -273,7 +298,7 @@ def api_odds_fetch(payload: OddsFetchRequest):
 
 
 @app.post("/api/odds/inspect")
-def api_odds_inspect(payload: OddsInspectRequest):
+def api_odds_inspect(payload: OddsInspectRequest, user: dict = Depends(current_user)):
     odds_path = Path(payload.odds_path)
     try:
         resolved_path = odds_path.expanduser().resolve()
@@ -291,7 +316,7 @@ def api_odds_inspect(payload: OddsInspectRequest):
 
 
 @app.post("/api/odds/discover")
-def api_odds_discover(payload: OddsDiscoverRequest):
+def api_odds_discover(payload: OddsDiscoverRequest, user: dict = Depends(current_user)):
     service = SportteryService(get_skill_bridge())
     nums = service.parse_nums(payload.nums) if isinstance(payload.nums, str) else payload.nums
     timeout = payload.timeout if payload.timeout is not None else settings.default_command_timeout
@@ -343,7 +368,7 @@ def api_odds_discover(payload: OddsDiscoverRequest):
 
 
 @app.post("/api/reports/build")
-def api_reports_build(payload: ReportBuildRequest):
+def api_reports_build(payload: ReportBuildRequest, user: dict = Depends(current_user)):
     service = ReportService(get_skill_bridge())
     odds_path = Path(payload.odds_path)
     out_path = Path(payload.out_path)
@@ -414,17 +439,17 @@ def api_runs_list(status: str = "", num: str = "", quality: str = "", q: str = "
 
 
 @app.post("/api/runs/recover")
-def api_runs_recover():
+def api_runs_recover(user: dict = Depends(current_user)):
     return get_run_manager().recover_pending_runs()
 
 
 @app.get("/api/runs/queue")
-def api_runs_queue():
+def api_runs_queue(user: dict = Depends(current_user)):
     return get_run_manager().queue_stats()
 
 
 @app.get("/api/runs/failures")
-def api_runs_failures():
+def api_runs_failures(user: dict = Depends(current_user)):
     return get_run_manager().failure_dashboard()
 
 

@@ -14,7 +14,7 @@ from app.main import app
 from app.skill_bridge import SkillBridge
 
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-API-Token": "test-system-token"})
 RAW_KEY = "sk_live_secret_1234567890"
 
 
@@ -167,7 +167,7 @@ def test_data_status_endpoint_returns_safe_desktop_shape_with_key_and_probe(monk
     assert payload["updated_at"]
     assert payload["sources"]["public_source"]["status"] == "success"
     assert payload["sources"]["public_source"]["available"] is True
-    assert payload["sources"]["user_key"]["configured"] is True
+    assert payload["sources"]["user_key"]["configured"] is False  # P0-6 disabled, never echo stored key
     assert payload["sources"]["user_key"]["masked"] != RAW_KEY
     assert "api_key" not in payload["sources"]["user_key"]
     assert RAW_KEY not in response.text

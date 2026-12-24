@@ -2,7 +2,7 @@
 
 ## Supported releases
 
-PitchMind is currently an unsigned Beta. Security fixes target the latest GitHub prerelease and the current `main` branch.
+球场推演 is currently an unsigned Beta. Security fixes target the latest GitHub prerelease and the current `main` branch.
 
 ## Reporting a vulnerability
 
@@ -22,5 +22,5 @@ Never include real API keys, account tokens, `.env` files, databases, private re
 
 - Installers are currently unsigned and may trigger Windows SmartScreen or macOS Gatekeeper.
 - Download only from the official GitHub Releases page and verify `SHA256SUMS.txt`.
-- PitchMind is designed for local-first use; treat all locally configured credentials as secrets.
+- 球场推演 is designed for local-first use; treat all locally configured credentials as secrets.
 - Automatic signed updates are not enabled in this Beta stage.

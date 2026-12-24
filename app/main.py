@@ -334,7 +334,7 @@ def api_demo_report(user: dict = Depends(current_user)):
     return import_odds_payload(
         DEMO_SAMPLE_PAYLOAD,
         source_declaration="合成样例数据（非真实赛事数据）",
-        title="PitchMind Demo 样例报告（合成数据）",
+        title="球场推演 Demo 样例报告（合成数据）",
         imports_root=settings.runs_path / "imports",
         ledger_path=None,
         data_origin="demo_sample",

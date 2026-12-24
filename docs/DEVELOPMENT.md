@@ -1,6 +1,6 @@
 # 足球赛事 AI 推演引擎
 
-Public product name: **PitchMind**（中文副标题：足球赛事 AI 推演引擎）. Legacy internal code name: `worldcup-ai-content-engine`（历史别名，非对外名）. Version single source: `app/version.py`，用 `scripts/check_version_consistency.py` 校验。
+Public product name: **球场推演**（中文副标题：足球赛事 AI 推演引擎；2026-12-24 由 PitchMind 改名，同名冲突见 `docs/TRADEMARK_CHECK.md`）. Legacy internal code names: `worldcup-ai-content-engine`、`pitchmind`（包名/bundle id/CSS 类等内部标识，历史别名，非对外名）. Version single source: `app/version.py`，用 `scripts/check_version_consistency.py` 校验。
 
 本项目是一个本地 MVP Web App，用 FastAPI + Jinja2 封装足球赛事赛前推演内容生产流程。当前版本保留确定性 `source=demo` fallback，并在 Phase 9 增强结构化 `prediction.json`、数据质量评级和预测 artifact API。
 
@@ -331,7 +331,7 @@ Task 5 adds local source for a secure Desktop unsigned Beta pipeline. It is sour
 - `scripts/create_release_notes.py` creates deterministic Draft GitHub Release notes from the combined `release-assets/` directory.
 - `desktop/INSTALL_BETA.md` documents manual unsigned Beta installation. Updates are **manual GitHub Release update** only; **automatic signed updater is later** and is not claimed to work in this stage.
 
-Desktop package metadata avoids official tournament affiliation language; PitchMind is the internal publisher/project owner name.
+Desktop package metadata avoids official tournament affiliation language; 球场推演 is the internal publisher/project owner name.
 
 ## Phase 10 external user setup and runtime doctor
 

@@ -9,7 +9,7 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DESKTOP = ROOT / "desktop"
 SRC_TAURI = DESKTOP / "src-tauri"
-DISPLAY_NAME = "足球赛事 AI 推演引擎"
+DISPLAY_NAME = "球场推演"
 IDENTIFIER = "com.pitchmind.desktop"
 PROHIBITED = ("FIFA", "World Cup", "世界杯")
 

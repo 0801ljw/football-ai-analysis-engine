@@ -192,7 +192,7 @@ label {
   color: var(--muted);
 }
 
-/* PitchMind beginner workbench v2 */
+/* 球场推演 beginner workbench v2 (legacy pitchmind-* class names retained) */
 .workbench-v2 {
   --pm-bg: #f4f1ea;
   --pm-navy: #0e2433;

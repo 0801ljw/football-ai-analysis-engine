@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "desktop"
 SRC_TAURI = DESKTOP / "src-tauri"
 
-DISPLAY_NAME = "足球赛事 AI 推演引擎"
+DISPLAY_NAME = "球场推演"
 IDENTIFIER = "com.pitchmind.desktop"
 PROHIBITED = ("FIFA", "World Cup", "世界杯")
 SUPPORTED_TRIPLES = {
@@ -61,7 +61,7 @@ def test_tauri_config_uses_unsigned_beta_single_owner_sidecar_fields() -> None:
     assert bundle["targets"] == ["dmg", "nsis"]
     assert bundle["externalBin"] == ["binaries/pitchmind-sidecar"]
     assert bundle.get("createUpdaterArtifacts") is False
-    assert bundle["publisher"] == "PitchMind"
+    assert bundle["publisher"] == "球场推演"
     assert bundle["shortDescription"] == DISPLAY_NAME
     assert bundle["longDescription"].startswith("Independent football match")
     assert bundle["windows"]["nsis"]["installMode"] == "currentUser"

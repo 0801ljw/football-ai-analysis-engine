@@ -1,6 +1,6 @@
 # 足球赛事 AI 推演引擎 unsigned Beta 安装说明
 
-本文面向 PitchMind 桌面端 unsigned Beta 试用者。当前 Windows/macOS 安装包由 CI 构建；维护者当前不会在本机生成这些安装包，也不会通过聊天窗口单独发送安装器。
+本文面向 球场推演 桌面端 unsigned Beta 试用者。当前 Windows/macOS 安装包由 CI 构建；维护者当前不会在本机生成这些安装包，也不会通过聊天窗口单独发送安装器。
 
 ## 下载来源
 

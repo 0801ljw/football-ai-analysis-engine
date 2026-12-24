@@ -1,8 +1,8 @@
 [package]
 name = "pitchmind-desktop"
 version = "0.1.0"
-description = "足球赛事 AI 推演引擎 desktop host"
-authors = ["PitchMind"]
+description = "球场推演（足球赛事 AI 推演引擎）desktop host"
+authors = ["球场推演"]
 edition = "2021"
 license = "Proprietary"
 rust-version = "1.77"

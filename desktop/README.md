@@ -1,6 +1,6 @@
 # 足球赛事 AI 推演引擎 desktop foundation
 
-This directory contains the Tauri 2 desktop host and Python sidecar build/development scaffolding for the PitchMind desktop app.
+This directory contains the Tauri 2 desktop host and Python sidecar build/development scaffolding for the 球场推演 desktop app.
 
 ## What is included
 

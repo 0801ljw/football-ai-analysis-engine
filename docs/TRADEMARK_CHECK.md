@@ -1,4 +1,4 @@
-# PitchMind 商标/同名核查记录
+# 商标/同名核查记录（原 PitchMind → 球场推演）
 
 核查日期：2026-12-23。方法：公开网页检索（中英文各一轮）。
 **这不是法律意见**；未查中国商标局（CNIPA）、USPTO、EUIPO
@@ -35,3 +35,21 @@
    检索结论出来前不对外使用 PitchMind 品牌收费/分发。
 3. 内部代码标识（com.pitchmind.desktop 等）改名成本低，
    与对外品牌决策同步处理即可。
+
+## 决策记录（2026-12-24）
+
+Boss 决策：对外名改用「球场推演」，全站对外面（页面标题/导航、
+README 及 i18n、报告、当前文档、桌面 productName/publisher）已替换。
+
+- 新名初筛：2026-12-24 公开网页检索未查到同名足球产品
+  （候选「绿茵推演」「绿茵概率」「VerdantOdds」同样未查到同名，
+  「盘口实验室」已有站点栏目在用已排除）。这只是网页初筛，
+  **不是法律意见**；CNIPA/USPTO/EUIPO 官方注册检索仍未做，
+  对外分发/收费前须完成官方检索。
+- 保留的 PitchMind 仅限内部/历史标识：Python 包名 `pitchmind`、
+  bundle id `com.pitchmind.desktop`、sidecar 二进制名、CSS 类名、
+  桌面数据目录名、历史 Beta 安装包文件名（如
+  `PitchMind-Setup-x64.exe`）、图片资产文件名、dated 历史
+  plans/specs/archive 文档。均非对外品牌使用。
+- README 品牌图片（pitchmind-hero.png 等 PNG）内嵌文字仍为旧名，
+  待重新生成；hero SVG 文字已更新。

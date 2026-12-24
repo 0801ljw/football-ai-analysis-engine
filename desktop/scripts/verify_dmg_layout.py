@@ -17,7 +17,7 @@ import subprocess
 import sys
 from collections.abc import Iterable
 
-DEFAULT_APP_NAME = "足球赛事 AI 推演引擎.app"
+DEFAULT_APP_NAME = "球场推演.app"
 ALLOWED_VISIBLE_ROOT_ITEMS = {DEFAULT_APP_NAME, "Applications"}
 
 

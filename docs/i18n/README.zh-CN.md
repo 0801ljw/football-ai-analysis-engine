@@ -1,14 +1,14 @@
 [English](../../README.md) / [简体中文](README.zh-CN.md) / [日本語](README.ja.md) / [한국어](README.ko.md)
 
-# PitchMind — 足球 AI 分析引擎
+# 球场推演 — 足球 AI 分析引擎
 
-![PitchMind 品牌封面](../assets/pitchmind-hero.png)
+![球场推演 品牌封面](../assets/pitchmind-hero.png)
 
-**PitchMind 把足球赛事研究整理成一个本地优先的桌面流程：收集比赛上下文、生成 AI 辅助分析、核对证据并导出报告，同时不把你的私有 token 或本地 run 数据发送到托管产品。**
+**球场推演 把足球赛事研究整理成一个本地优先的桌面流程：收集比赛上下文、生成 AI 辅助分析、核对证据并导出报告，同时不把你的私有 token 或本地 run 数据发送到托管产品。**
 
 [下载公开 Beta 4](https://github.com/0801ljw/football-ai-analysis-engine/releases/tag/desktop-beta-4) · [产品导览](#产品导览) · [开发者文档](../DEVELOPMENT.md)
 
-> 合规边界：PitchMind 仅用于研究、学习与娱乐，不构成投注建议、金融建议，也不承诺任何比赛结果。
+> 合规边界：球场推演 仅用于研究、学习与娱乐，不构成投注建议、金融建议，也不承诺任何比赛结果。
 
 ## 可用桌面 Beta
 
@@ -26,16 +26,16 @@
 
 ## 产品导览
 
-![PitchMind 产品导览](../assets/pitchmind-product-tour.png)
+![球场推演 产品导览](../assets/pitchmind-product-tour.png)
 ## 3 步开始使用
 
 1. 打开 [`desktop-beta-4` 发布页](https://github.com/0801ljw/football-ai-analysis-engine/releases/tag/desktop-beta-4)，下载与你的平台匹配的安装包。
-2. 安装并启动 PitchMind。由于这是未签名 Beta，只有在确认文件来自官方发布页时，才继续通过系统安全提示。
+2. 安装并启动 球场推演。由于这是未签名 Beta，只有在确认文件来自官方发布页时，才继续通过系统安全提示。
 3. 创建一个本地 run，查看数据质量说明与报告内容；如需分享研究结果，可导出可用 artifact。
 
 ## 核心能力
 
-| 方向 | PitchMind 能帮助你完成的事 |
+| 方向 | 球场推演 能帮助你完成的事 |
 | --- | --- |
 | 赛事研究 | 在一个本地工作区整理足球场次编号、数据源状态和分析 run。 |
 | AI 辅助报告 | 生成结构化足球分析报告，并附带证据说明、可用时的 prediction JSON 与合规提醒。 |
@@ -58,7 +58,7 @@
 
 ## 隐私与未签名 Beta 安全
 
-- PitchMind 设计为在你的电脑本地运行。
+- 球场推演 设计为在你的电脑本地运行。
 - 寻求支持时，不要发送 API token、账号 token、`.env` 文件、本地数据库或 run artifact。
 - 浏览器或桌面端 token 输入仅用于你的本地流程。请把 token 当作密钥保管。
 - 当前桌面 Beta 尚未代码签名，也不声称支持自动更新。如果你不接受未签名预览软件的风险，请等待后续签名版本。
@@ -86,4 +86,4 @@
 
 ## 法律与合规提醒
 
-PitchMind 提供足球数据研究、概率式探索和内容生产辅助，用于娱乐和学习。它不提供投注建议、不保证预测结果，也不指导下注。请始终遵守你所在地法律和相关平台规则。
+球场推演 提供足球数据研究、概率式探索和内容生产辅助，用于娱乐和学习。它不提供投注建议、不保证预测结果，也不指导下注。请始终遵守你所在地法律和相关平台规则。

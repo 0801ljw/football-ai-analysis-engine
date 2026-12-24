@@ -2,7 +2,7 @@
   "name": "pitchmind-desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "足球赛事 AI 推演引擎 desktop host",
+  "description": "球场推演（足球赛事 AI 推演引擎）desktop host",
   "type": "module",
   "scripts": {
     "tauri:dev": "tauri dev",

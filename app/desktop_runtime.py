@@ -5,6 +5,8 @@ from pathlib import Path
 import sys
 
 
+# Historical data-directory name (former public name, renamed 2026-12-24).
+# Kept so existing desktop user data is not orphaned; not a public brand.
 INTERNAL_BRAND_NAME = "PitchMind"
 
 
@@ -18,7 +20,7 @@ class DesktopPaths:
 
 
 def default_app_data_dir() -> Path:
-    """Return the default per-user desktop data directory for PitchMind."""
+    """Return the default per-user desktop data directory (legacy PitchMind path)."""
 
     home = Path.home()
     if sys.platform == "darwin":

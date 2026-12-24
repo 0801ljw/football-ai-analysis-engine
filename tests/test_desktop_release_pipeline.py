@@ -28,7 +28,7 @@ TAURI_CONFIG = ROOT / "desktop" / "src-tauri" / "tauri.conf.json"
 TAURI_ICON = ROOT / "desktop" / "src-tauri" / "icons" / "icon.png"
 TAURI_WINDOWS_ICON = ROOT / "desktop" / "src-tauri" / "icons" / "icon.ico"
 GITIGNORE = ROOT / ".gitignore"
-EXPECTED_APP_BUNDLE = "足球赛事 AI 推演引擎.app"
+EXPECTED_APP_BUNDLE = "球场推演.app"
 EXPECTED_MATRIX = {
     ("windows-latest", "x86_64-pc-windows-msvc", "nsis"),
     ("macos-14", "aarch64-apple-darwin", "dmg"),
@@ -536,7 +536,7 @@ def test_release_notes_generator_lists_expected_assets(tmp_path: pathlib.Path) -
 def test_unsigned_beta_docs_are_chinese_manual_github_release_only_and_honest() -> None:
     text = read(INSTALL_BETA)
     assert "足球赛事 AI 推演引擎" in text
-    assert "PitchMind" in text
+    assert "球场推演" in text
     assert "GitHub Release" in text
     assert "只从" in text or "仅从" in text
     assert "不要通过聊天" in text and "密钥" in text
@@ -563,7 +563,7 @@ def test_readme_release_checklist_and_gitignore_document_desktop_release_boundar
     assert "does not claim automatic updates" in readme
     assert "SHA256SUMS.txt" in readme
     assert "worldcup-ai-content-engine-source.tar.gz" in readme
-    assert "PitchMind" in readme
+    assert "球场推演" in readme
 
     assert "Desktop Draft Release" in checklist
     assert "workflow_dispatch" in checklist

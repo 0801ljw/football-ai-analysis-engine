@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pitchmind"
 dynamic = ["version"]
-description = "PitchMind — local-first football AI analysis engine."
+description = "球场推演 — local-first football AI analysis engine."
 license = {text = "Proprietary"}
 requires-python = ">=3.11"
 dependencies = [

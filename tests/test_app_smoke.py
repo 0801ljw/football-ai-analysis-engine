@@ -47,7 +47,7 @@ def test_homepage_beginner_friendly_workbench_information_architecture():
 
     assert response.status_code == 200
     html = response.text
-    assert "PitchMind" in html
+    assert "球场推演" in html
     assert "开始" in html
     assert "历史报告" in html
     assert "设置与高级工具" in html

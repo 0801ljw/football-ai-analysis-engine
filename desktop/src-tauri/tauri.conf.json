@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2/tauri.app.v2.schema.json",
-  "productName": "足球赛事 AI 推演引擎",
+  "productName": "球场推演",
   "version": "0.1.0",
   "identifier": "com.pitchmind.desktop",
   "build": {
@@ -13,7 +13,7 @@
     },
     "windows": [
       {
-        "title": "足球赛事 AI 推演引擎",
+        "title": "球场推演",
         "width": 1280,
         "height": 860,
         "url": "index.html"
@@ -26,10 +26,10 @@
       "dmg",
       "nsis"
     ],
-    "publisher": "PitchMind",
-    "copyright": "Copyright PitchMind contributors",
+    "publisher": "球场推演",
+    "copyright": "Copyright 球场推演 contributors",
     "category": "Productivity",
-    "shortDescription": "足球赛事 AI 推演引擎",
+    "shortDescription": "球场推演",
     "longDescription": "Independent football match research and simulation desktop tool. No official tournament affiliation, betting advice, or return promise.",
     "externalBin": [
       "binaries/pitchmind-sidecar"

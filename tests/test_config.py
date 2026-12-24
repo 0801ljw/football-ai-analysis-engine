@@ -47,8 +47,8 @@ def test_default_app_display_name_is_desktop_product_name(monkeypatch):
 
     settings = get_settings()
 
-    assert DEFAULT_APP_NAME == "足球赛事 AI 推演引擎"
-    assert settings.app_name == "足球赛事 AI 推演引擎"
+    assert DEFAULT_APP_NAME == "球场推演"
+    assert settings.app_name == "球场推演"
 
     get_settings.cache_clear()
 

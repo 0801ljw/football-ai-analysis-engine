@@ -7,7 +7,7 @@ from app.desktop_runtime import default_app_data_dir, initialize_user_data
 from app.resources import ROOT_DIR, resource_path
 
 
-DEFAULT_APP_NAME = "足球赛事 AI 推演引擎"
+DEFAULT_APP_NAME = "球场推演"
 DEFAULT_DATA_PATH = resource_path("data", "demo_matches.json")
 DEFAULT_RUNS_PATH = ROOT_DIR / "runs"
 # Deprecated: external Hermes skill call path is disabled (see docs/DATA_RIGHTS.md).

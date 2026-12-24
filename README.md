@@ -1,14 +1,16 @@
 [English](README.md) / [简体中文](docs/i18n/README.zh-CN.md) / [日本語](docs/i18n/README.ja.md) / [한국어](docs/i18n/README.ko.md)
 
-# PitchMind — Football AI Analysis Engine
+# 球场推演 — Football AI Analysis Engine
 
-![PitchMind hero cover](docs/assets/pitchmind-hero.png)
+![球场推演 hero cover](docs/assets/pitchmind-hero.png)
 
-**PitchMind turns football match research into a local-first desktop workflow: collect match context, generate AI-assisted analysis, review evidence, and export reports without sending your private tokens or local run data to a hosted product.**
+**球场推演 turns football match research into a local-first desktop workflow: collect match context, generate AI-assisted analysis, review evidence, and export reports without sending your private tokens or local run data to a hosted product.**
 
 [Download public Beta 4](https://github.com/0801ljw/football-ai-analysis-engine/releases/tag/desktop-beta-4) · [Product tour](#product-tour) · [Developer docs](docs/DEVELOPMENT.md)
 
-> Compliance boundary: PitchMind is for research, learning, and entertainment. It is not betting advice, financial advice, or a promise of match outcomes.
+> Renamed 2026-12-24: formerly PitchMind (same-name conflict, see `docs/TRADEMARK_CHECK.md`). Internal identifiers (package name, bundle id) and historical Beta asset filenames still carry the old name.
+>
+> Compliance boundary: 球场推演 is for research, learning, and entertainment. It is not betting advice, financial advice, or a promise of match outcomes.
 
 ## Available desktop Beta
 
@@ -26,17 +28,17 @@ The Beta is unsigned. Your operating system may show a security warning during i
 
 ## Product tour
 
-![PitchMind product tour](docs/assets/pitchmind-product-tour.png)
+![球场推演 product tour](docs/assets/pitchmind-product-tour.png)
 
 ## Start in 3 steps
 
 1. Open the [`desktop-beta-4` release page](https://github.com/0801ljw/football-ai-analysis-engine/releases/tag/desktop-beta-4) and download the installer for your platform.
-2. Install and launch PitchMind. Because this is an unsigned Beta, approve the operating-system warning only if the file came from the official release page.
+2. Install and launch 球场推演. Because this is an unsigned Beta, approve the operating-system warning only if the file came from the official release page.
 3. Create a local run, review the data-quality notes, inspect the report, and export artifacts if you need to share your research.
 
 ## Core capabilities
 
-| Area | What PitchMind helps with |
+| Area | What 球场推演 helps with |
 | --- | --- |
 | Match research | Organize football match numbers, data-source status, and analysis runs in one local workspace. |
 | AI-assisted reports | Generate structured football analysis reports with evidence notes, prediction JSON when available, and compliance reminders. |
@@ -59,7 +61,7 @@ Historical evaluation figures previously shown here were project-reported statis
 
 ## Privacy and unsigned-Beta safety
 
-- PitchMind is intended to run locally on your computer.
+- 球场推演 is intended to run locally on your computer.
 - Do not send API tokens, account tokens, `.env` files, local databases, or run artifacts when asking for support.
 - Browser or desktop token inputs are for your local workflow. Treat tokens as secrets.
 - The current desktop Beta is not code-signed and does not claim automatic updates. If you are uncomfortable with unsigned preview software, wait for a signed release.
@@ -87,8 +89,8 @@ Developer entry points:
 
 ## License
 
-PitchMind is proprietary software; all rights reserved. See [LICENSE](LICENSE). Third-party data remains subject to its owners' terms.
+球场推演 is proprietary software; all rights reserved. See [LICENSE](LICENSE). Third-party data remains subject to its owners' terms.
 
 ## Legal and compliance reminder
 
-PitchMind provides football data research, probability-style exploration, and content-production assistance for entertainment and study. It does not provide betting advice, guaranteed predictions, or instructions to place wagers. Always follow your local laws and platform rules.
+球场推演 provides football data research, probability-style exploration, and content-production assistance for entertainment and study. It does not provide betting advice, guaranteed predictions, or instructions to place wagers. Always follow your local laws and platform rules.

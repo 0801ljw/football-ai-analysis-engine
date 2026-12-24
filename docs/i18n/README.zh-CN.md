@@ -2,7 +2,7 @@
 
 # 球场推演 — 足球 AI 分析引擎
 
-![球场推演 品牌封面](../assets/pitchmind-hero.png)
+![球场推演 品牌封面](../assets/pitchmind-hero.svg)
 
 **球场推演 把足球赛事研究整理成一个本地优先的桌面流程：收集比赛上下文、生成 AI 辅助分析、核对证据并导出报告，同时不把你的私有 token 或本地 run 数据发送到托管产品。**
 
@@ -26,7 +26,7 @@
 
 ## 产品导览
 
-![球场推演 产品导览](../assets/pitchmind-product-tour.png)
+![球场推演 产品导览](../assets/product-tour.svg)
 ## 3 步开始使用
 
 1. 打开 [`desktop-beta-4` 发布页](https://github.com/0801ljw/football-ai-analysis-engine/releases/tag/desktop-beta-4)，下载与你的平台匹配的安装包。

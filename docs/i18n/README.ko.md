@@ -2,7 +2,7 @@
 
 # 球场推演 — Football AI Analysis Engine
 
-![球场推演 브랜드 커버](../assets/pitchmind-hero.png)
+![球场推演 브랜드 커버](../assets/pitchmind-hero.svg)
 
 **球场推演는 축구 경기 리서치를 local-first 데스크톱 워크플로로 정리합니다. 경기 맥락 수집, AI 지원 분석, 근거 검토, 보고서 내보내기를 개인 token이나 로컬 run 데이터를 호스팅 제품으로 보내지 않고 진행할 수 있습니다.**
 
@@ -26,7 +26,7 @@
 
 ## 제품 둘러보기
 
-![球场推演 제품 둘러보기](../assets/pitchmind-product-tour.png)
+![球场推演 제품 둘러보기](../assets/product-tour.svg)
 ## 3단계로 시작하기
 
 1. [`desktop-beta-4` 릴리스 페이지](https://github.com/0801ljw/football-ai-analysis-engine/releases/tag/desktop-beta-4)를 열고 사용 중인 플랫폼에 맞는 설치 파일을 다운로드합니다.

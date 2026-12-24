@@ -2,7 +2,7 @@
 
 # 球场推演 — Football AI Analysis Engine
 
-![球场推演 hero cover](docs/assets/pitchmind-hero.png)
+![球场推演 hero cover](docs/assets/pitchmind-hero.svg)
 
 **球场推演 turns football match research into a local-first desktop workflow: collect match context, generate AI-assisted analysis, review evidence, and export reports without sending your private tokens or local run data to a hosted product.**
 
@@ -28,7 +28,7 @@ The Beta is unsigned. Your operating system may show a security warning during i
 
 ## Product tour
 
-![球场推演 product tour](docs/assets/pitchmind-product-tour.png)
+![球场推演 product tour](docs/assets/product-tour.svg)
 
 ## Start in 3 steps
 

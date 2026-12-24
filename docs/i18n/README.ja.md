@@ -2,7 +2,7 @@
 
 # 球场推演 — Football AI Analysis Engine
 
-![球场推演 ブランドカバー](../assets/pitchmind-hero.png)
+![球场推演 ブランドカバー](../assets/pitchmind-hero.svg)
 
 **球场推演 は、サッカーの試合リサーチを local-first のデスクトップワークフローにまとめます。試合コンテキストの収集、AI 支援分析、根拠確認、レポートのエクスポートを、プライベートな token やローカルの run データをホスト型プロダクトへ送らずに進められます。**
 
@@ -26,7 +26,7 @@
 
 ## プロダクトツアー
 
-![球场推演 プロダクトツアー](../assets/pitchmind-product-tour.png)
+![球场推演 プロダクトツアー](../assets/product-tour.svg)
 ## 3 ステップで始める
 
 1. [`desktop-beta-4` リリースページ](https://github.com/0801ljw/football-ai-analysis-engine/releases/tag/desktop-beta-4)を開き、自分のプラットフォーム向けインストーラーをダウンロードします。

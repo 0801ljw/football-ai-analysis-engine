@@ -82,3 +82,8 @@ README 及 i18n、报告、当前文档、桌面 productName/publisher）已替�
 - 品牌图片内嵌旧名问题已于 2026-12-24 解决：hero / social
   preview / product tour 三张 PNG 已重生成为「球场推演」
   （文件名保留历史名，非对外品牌使用）。
+- 2026-12-24 补充：GitHub connector 只能推 UTF-8 文本，二进制
+  PNG 无法经此通道更新远端；README/i18n 图片已改指文字已更新的
+  SVG（hero + product-tour），GitHub 展示为新品牌。仓内三张 PNG
+  本地与部署机已重生成，远端 PNG 仍为旧图，待 Boss 本机 git push
+  或其他二进制通道同步；旧 PNG 不再被 README 引用。

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="640" viewBox="0 0 1600 640" role="img" aria-labelledby="title">
+  <title id="title">球场推演 产品导览</title>
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#06152d"/><stop offset="1" stop-color="#0b2a5c"/>
+  </linearGradient></defs>
+  <rect width="1600" height="640" fill="url(#bg)"/>
+  <text x="90" y="110" fill="#76ddff" font-size="40" font-weight="700">球场推演 / 产品导览</text>
+  <text x="90" y="185" fill="#eef8ff" font-size="58" font-weight="800">从导入数据到可审计的概率报告</text>
+  <g font-size="30" fill="#dce8fa">
+    <text x="90" y="300">01 导入与训练 — 历史赛果用户导入，Dixon-Coles + Elo 自研模型</text>
+    <text x="90" y="380">02 多源概率对照 — 市场去水 vs DC vs Elo vs 融合，权重明示</text>
+    <text x="90" y="460">03 账本与校准 — 赛前冻结、哈希链、walk-forward 回测</text>
+  </g>
+  <text x="90" y="560" fill="#96afD2" font-size="26">v0.2.0 · 本地优先 · 非投注建议 · 对外分发/收费 HOLD</text>
+</svg>

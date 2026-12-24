@@ -44,6 +44,7 @@ def import_odds_payload(
     imports_root: Path,
     ledger_path: Path | None = None,
     data_origin: str = "user_import",
+    model_bundle=None,
 ) -> dict:
     if not isinstance(payload, dict):
         raise ValueError("payload must be a JSON object with a matches object")
@@ -90,6 +91,21 @@ def import_odds_payload(
     prediction["source"].update(
         {"source_type": "user_import", "source_label": "用户自备数据导入"}
     )
+    if model_bundle is not None:
+        for match in prediction["matches"]:
+            market = (match.get("probabilities") or {}).get("markets", {}).get("1x2")
+            market_probabilities = (
+                {
+                    label: outcome["probability"]
+                    for label, outcome in market["outcomes"].items()
+                }
+                if market
+                else None
+            )
+            match["model"] = model_bundle.predict_match(
+                match.get("home", ""), match.get("away", ""), market_probabilities
+            )
+        prediction["model_status"] = model_bundle.status()
     (import_dir / "prediction.json").write_text(
         json.dumps(prediction, ensure_ascii=False, indent=2), encoding="utf-8"
     )
@@ -106,6 +122,9 @@ def import_odds_payload(
         render_odds_report(
             payload,
             health,
+            model_by_num={
+                m["num"]: m["model"] for m in prediction["matches"] if m.get("model")
+            },
             title=metadata["title"] or "用户导入数据报告",
             source_note=f"来源声明（仅留痕，不确权）：{metadata['source_declaration']}",
             generated_note=f"导入时间：{metadata['imported_at']}；{health['summary']}",
@@ -151,25 +170,76 @@ def list_imports(imports_root: Path) -> list[dict]:
     return items
 
 
-def _probability_summary(match: dict) -> str:
-    from app.probability import match_probabilities
-
-    market = match_probabilities(match)["markets"].get("1x2")
-    if not market:
-        return "—"
+def _prob_bars(probabilities: dict, note: str) -> str:
     rows = []
-    for label, outcome in market["outcomes"].items():
-        pct = max(0.0, min(100.0, outcome["probability"] * 100))
+    for label in ("胜", "平", "负"):
+        p = probabilities.get(label)
+        if p is None:
+            continue
+        pct = max(0.0, min(100.0, p * 100))
         cls = " is-draw" if label == "平" else (" is-away" if label == "负" else "")
         rows.append(
             f'<div class="prob-row{cls}"><span>{html.escape(label)}</span>'
             f'<span class="prob-track"><span class="prob-fill" style="display:block;width:{pct:.1f}%"></span></span>'
-            f"<span>{outcome['probability']:.1%}</span></div>"
+            f"<span>{p:.1%}</span></div>"
         )
     return (
         '<div class="prob-bars">' + "".join(rows) + "</div>"
-        '<span class="prob-note">去水市场隐含概率，非独立模型</span>'
+        f'<span class="prob-note">{html.escape(note)}</span>'
     )
+
+
+def _probability_summary(match: dict, model: dict | None = None) -> str:
+    from app.probability import match_probabilities
+
+    market = match_probabilities(match)["markets"].get("1x2")
+    if not market and not model:
+        return "—"
+    blocks = []
+    if market:
+        market_probs = {
+            label: outcome["probability"] for label, outcome in market["outcomes"].items()
+        }
+        blocks.append(_prob_bars(market_probs, "去水市场隐含概率（非独立模型）"))
+    if model:
+        sources = model.get("sources") or {}
+        dc = sources.get("model_dc") or {}
+        if dc:
+            top = "、".join(
+                f"{s['score']} {s['probability']:.1%}" for s in dc.get("top_scores", [])[:3]
+            )
+            blocks.append(
+                _prob_bars(
+                    dc["probabilities_1x2"],
+                    f"自带模型 Dixon-Coles（λ {dc.get('lambda_home')}/{dc.get('lambda_away')}，"
+                    f"训练 {dc.get('train_matches')} 场至 {dc.get('data_cutoff')}，"
+                    f"降级 {dc.get('degradation_level')}；最可能比分 {top}；"
+                    f"大2.5 {dc.get('over_2_5', 0):.1%}，双方进球 {dc.get('btts_yes', 0):.1%}）",
+                )
+            )
+        elo = sources.get("model_elo") or {}
+        if elo:
+            blocks.append(
+                _prob_bars(
+                    elo["probabilities_1x2"],
+                    f"Elo 视角（{elo.get('home_rating')} vs {elo.get('away_rating')}）",
+                )
+            )
+        blended = model.get("blended") or {}
+        if blended:
+            weights = blended.get("weights") or {}
+            weight_note = "、".join(f"{k} {v:.0%}" for k, v in weights.items())
+            blocks.append(
+                _prob_bars(
+                    blended["probabilities_1x2"],
+                    f"融合（权重明示：{weight_note}；市场主导）",
+                )
+            )
+        if model.get("disagreement_note"):
+            blocks.append(
+                f'<span class="prob-note prob-warn">{html.escape(model["disagreement_note"])}</span>'
+            )
+    return '<div class="prob-stack">' + "".join(blocks) + "</div>"
 
 
 def _market_summary(match: dict) -> str:
@@ -194,6 +264,7 @@ def render_odds_report(
     generated_note: str = "",
     theme: str = "dark",
     intel_text: str = "",
+    model_by_num: dict | None = None,
 ) -> str:
     """In-repo escaped HTML renderer shared by import and report build.
 
@@ -210,7 +281,7 @@ def render_odds_report(
                 html.escape(str(match.get("主队", ""))),
                 html.escape(str(match.get("客队", ""))),
                 _market_summary(match),
-                _probability_summary(match),
+                _probability_summary(match, (model_by_num or {}).get(str(num))),
             )
         )
     intel_block = (
@@ -232,7 +303,7 @@ def render_odds_report(
         ".prob-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#0e9f8f,#2dd4bf)}"
         ".prob-row.is-draw .prob-fill{background:linear-gradient(90deg,#64748b,#94a3b8)}"
         ".prob-row.is-away .prob-fill{background:linear-gradient(90deg,#2563eb,#60a5fa)}"
-        ".prob-note{font-size:12px;color:#97abb3}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}"
+        ".prob-note{font-size:12px;color:#97abb3;display:block;margin:2px 0 8px}.prob-warn{color:#fbbf24}.prob-stack{display:grid;gap:4px}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}"
         "@media(max-width:720px){body{margin:1rem auto;padding:0 .75rem}h1{font-size:1.3rem}table{font-size:13px;min-width:560px}td,th{padding:.45rem .5rem}.prob-bars{min-width:170px}}</style></head>"
         f"<body data-theme=\"{html.escape(theme)}\">"
         f"<h1>{html.escape(title)}</h1>"
@@ -241,6 +312,6 @@ def render_odds_report(
         + "<div class=\"table-wrap\"><table><thead><tr><th>编号</th><th>主队</th><th>客队</th><th>市场数据（用户提供）</th><th>胜平负概率</th></tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table></div>"
         f"{intel_block}"
-        "<p>本报告由用户自备数据在本地生成，仅供研究学习，不构成投注建议或收益承诺。</p>"
+        "<p>本报告由用户自备数据在本地生成。模型概率只看历史数据，不知道伤停与临场变化；仅供研究/学习/娱乐，不构成投注建议，不承诺命中率或收益。</p>"
         "</body></html>"
     )

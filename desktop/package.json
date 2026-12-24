@@ -1,6 +1,6 @@
 {
   "name": "pitchmind-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "球场推演（足球赛事 AI 推演引擎）desktop host",
   "type": "module",

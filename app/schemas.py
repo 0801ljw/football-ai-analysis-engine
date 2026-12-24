@@ -115,6 +115,11 @@ class OddsImportRequest(BaseModel):
     title: str = Field(default="", max_length=200)
 
 
+class HistoryImportRequest(BaseModel):
+    payload: dict
+    source_declaration: str = Field(min_length=1, max_length=500)
+
+
 class LedgerResultRequest(BaseModel):
     prediction_id: str = Field(min_length=1, max_length=64)
     outcome: str = Field(min_length=1, max_length=32)

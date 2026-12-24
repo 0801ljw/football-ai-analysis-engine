@@ -37,7 +37,9 @@ from app.schemas import (
 from app.setup_guide import build_setup_guide
 from app.import_service import import_odds_payload, list_imports
 from app.ledger import calibration_stats, list_predictions, record_result
-from app.schemas import LedgerResultRequest, OddsImportRequest
+from app.schemas import HistoryImportRequest, LedgerResultRequest, OddsImportRequest
+from app.backtest import walk_forward_backtest
+from app.history_service import import_history, load_bundle, load_history_results, synthetic_demo_bundle
 from app.skill_bridge import SkillBridge
 from app.sporttery_service import SportteryService
 
@@ -290,6 +292,7 @@ def api_odds_import(payload: OddsImportRequest, user: dict = Depends(current_use
             title=payload.title,
             imports_root=settings.runs_path / "imports",
             ledger_path=settings.runs_path / "ledger.jsonl",
+            model_bundle=load_bundle(settings.runs_path / "model"),
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -338,7 +341,46 @@ def api_demo_report(user: dict = Depends(current_user)):
         imports_root=settings.runs_path / "imports",
         ledger_path=None,
         data_origin="demo_sample",
+        model_bundle=synthetic_demo_bundle(),
     )
+
+
+@app.post("/api/history/import")
+def api_history_import(payload: HistoryImportRequest, user: dict = Depends(current_user)):
+    """Import user-supplied historical results and fit the built-in model.
+
+    No fetching; source declaration required (record, not a rights grant).
+    """
+    try:
+        return import_history(
+            payload.payload,
+            source_declaration=payload.source_declaration,
+            model_root=settings.runs_path / "model",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/model/status")
+def api_model_status(user: dict = Depends(current_user)):
+    bundle = load_bundle(settings.runs_path / "model")
+    if bundle is None:
+        return {
+            "available": False,
+            "note": "尚未导入历史赛果，自带模型未训练；当前只有市场去水概率（非独立模型）。",
+        }
+    return bundle.status()
+
+
+@app.post("/api/model/backtest")
+def api_model_backtest(user: dict = Depends(current_user)):
+    """Walk-forward backtest on the imported history (no leakage)."""
+    results = load_history_results(settings.runs_path / "model")
+    if not results:
+        raise HTTPException(status_code=422, detail="尚未导入历史赛果，无法回测")
+    report = walk_forward_backtest(results)
+    report.pop("predictions", None)
+    return report
 
 
 @app.get("/api/ledger/predictions")

@@ -175,6 +175,28 @@
         <div id="odds-import-result" class="odds-import-result" aria-live="polite">等待导入；可先填入合成样例试运行。</div>
       </section>
 
+
+      <section class="panel history-import-panel" id="history-import-panel" aria-labelledby="history-import-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">自带模型 · Dixon-Coles + Elo</p>
+            <h2 id="history-import-title">导入历史赛果训练模型</h2>
+          </div>
+          <button type="button" id="model-backtest-button" class="secondary-button">运行回测</button>
+        </div>
+        <p class="advanced-copy">导入你有权使用的历史赛果（JSON：{"results":[{"date":"2026-08-01","home":"甲队","away":"乙队","home_goals":2,"away_goals":1}]}，上限 20000 场），本机拟合 Dixon-Coles + Elo；之后导入赛事数据时报告会双源对照（市场去水 vs 模型，融合权重明示、市场主导）。模型只看历史数据，不知道伤停与临场变化；非投注建议。</p>
+        <div id="model-status" class="odds-import-result" aria-live="polite">模型状态读取中...</div>
+        <form id="history-import-form" class="form grid-form">
+          <label>来源声明（必填） <input name="source_declaration" required placeholder="例如：本人整理 / 已获授权的数据文件"></label>
+          <label>JSON 文件 <input name="payload_file" type="file" accept=".json,application/json"></label>
+          <label class="odds-import-payload-label">或粘贴 JSON
+            <textarea name="payload_text" rows="6" spellcheck="false" placeholder='{"results": [{"date": "2026-08-01", "home": "甲队", "away": "乙队", "home_goals": 2, "away_goals": 1}]}'></textarea>
+          </label>
+          <button type="submit" id="history-import-button" class="primary-button">导入并训练模型</button>
+        </form>
+        <div id="history-import-result" class="odds-import-result" aria-live="polite"></div>
+      </section>
+
       <section class="panel ledger-panel" id="ledger-panel" aria-labelledby="ledger-title">
         <div class="section-heading">
           <div>
@@ -183,7 +205,7 @@
           </div>
           <button type="button" id="ledger-refresh-button" class="secondary-button">刷新账本</button>
         </div>
-        <p class="advanced-copy">每次导入真实数据会自动记一笔预测（去水市场隐含概率）。赛后在下表回填胜/平/负；账本只追加、不可改，重复回填会被拒绝。样本少于 100 场不构成准确率证据。</p>
+        <p class="advanced-copy">每次导入真实数据会自动记一笔赛前冻结预测（市场去水 + 模型 + 融合多源，含模型版本/数据截止/输入哈希）。赛后在下表回填胜/平/负；账本只追加、不可改，重复回填会被拒绝。样本少于 100 场不构成准确率证据。</p>
         <div id="ledger-calibration" class="ledger-calibration" aria-live="polite">校准统计读取中...</div>
         <div id="ledger-list" class="ledger-list" aria-live="polite">账本读取中...</div>
       </section>

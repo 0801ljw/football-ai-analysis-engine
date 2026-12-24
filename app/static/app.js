@@ -1416,3 +1416,52 @@ document.addEventListener("click", async (event) => {
 
 refreshRuns();
 refreshLedger();
+
+// Built-in model: history import, status, walk-forward backtest.
+async function refreshModelStatus() {
+  const node = document.querySelector("#model-status");
+  if (!node) return;
+  try {
+    const status = await getJson("/api/model/status");
+    node.textContent = status.available
+      ? `模型已训练：${status.train_matches} 场 · ${status.teams} 队 · 数据截止 ${status.data_cutoff} · 融合权重 市场70%/DC20%/Elo10%`
+      : (status.note || "模型未训练");
+  } catch (error) {
+    node.textContent = "模型状态读取失败，请确认顶部 Token 已保存。";
+  }
+}
+const historyImportForm = document.querySelector("#history-import-form");
+if (historyImportForm) {
+  historyImportForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const resultNode = document.querySelector("#history-import-result");
+    const formData = new FormData(historyImportForm);
+    let text = String(formData.get("payload_text") || "").trim();
+    const file = formData.get("payload_file");
+    if (!text && file && file.size) text = await file.text();
+    let payload;
+    try { payload = JSON.parse(text); } catch { resultNode.textContent = "JSON 解析失败，请检查格式。"; return; }
+    resultNode.textContent = "训练中...";
+    const result = await postJson("/api/history/import", {
+      payload,
+      source_declaration: String(formData.get("source_declaration") || ""),
+    });
+    resultNode.textContent = result.http_error
+      ? `导入失败（${result.status_code}）：${result.detail || "未知错误"}`
+      : `训练完成：${result.train_matches} 场 · ${result.teams} 队 · 数据截止 ${result.data_cutoff}。现在导入赛事数据即可看双源对照。`;
+    refreshModelStatus();
+  });
+}
+const modelBacktestButton = document.querySelector("#model-backtest-button");
+if (modelBacktestButton) {
+  modelBacktestButton.addEventListener("click", async () => {
+    const resultNode = document.querySelector("#history-import-result");
+    resultNode.textContent = "回测中（walk-forward）...";
+    const result = await postJson("/api/model/backtest", {});
+    if (result.http_error) { resultNode.textContent = `回测失败（${result.status_code}）：${result.detail || ""}`; return; }
+    if (!result.ok) { resultNode.textContent = result.reason; return; }
+    const dc = result.by_source.model_dc, elo = result.by_source.model_elo;
+    resultNode.textContent = `回测 ${result.evaluated} 场（${result.first_evaluated_date} 至 ${result.last_evaluated_date}）：DC log-loss ${dc.log_loss} / Brier ${dc.brier} / RPS ${dc.rps}；Elo log-loss ${elo.log_loss}。${result.calibration_gate.reason}`;
+  });
+}
+refreshModelStatus();

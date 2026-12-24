@@ -1,6 +1,6 @@
 """Single source of truth for product name and version (P0-7)."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 PRODUCT_NAME = "球场推演"
 PRODUCT_SUBTITLE = "足球赛事 AI 推演引擎"
 # Legacy internal code name; not a public product name.

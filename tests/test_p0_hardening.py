@@ -84,7 +84,7 @@ def test_version_single_source_consistency():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert module.check() == []
-    assert __version__ == "0.1.0"
+    assert __version__ == "0.2.0"
 
 
 def test_license_and_no_accuracy_claims():
